@@ -286,6 +286,9 @@ out.
     PDFBox 3.0.8. It doesn't name jsoup, which is optional, as 17.3.4's didn't;
   - the bundle holds openhtmltopdf 1.1.103, graphics2d 3.0.1, pdfbox and xmpbox 3.0.8, mime4j
     0.8.15 and jsoup 1.23.2, and its pom's one dependency is docx4j-bundle 17.3.5.
+- **The tag** `docx4j-ImportXHTML-17.3.5` is on 579b276, which marked CR-006 to CR-009 released.
+  It changes only those four documents, so its code and poms are a148528's.
+- **Next:** `VERSION_17_3_6` (a0399e5), at 17.3.6-SNAPSHOT against docx4j 17.3.6-SNAPSHOT.
 
 ## 6. Decisions (for Jason; each with a recommendation)
 
