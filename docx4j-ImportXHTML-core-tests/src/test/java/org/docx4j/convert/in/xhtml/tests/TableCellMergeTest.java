@@ -1,7 +1,7 @@
 /*
  *  This file is part of the docx4j-ImportXHTML library.
  *
- *  Copyright 2011-2025, Plutext Pty Ltd, and contributors.
+ *  Copyright 2011-2026, Plutext Pty Ltd, and contributors.
  *  Portions contributed before 15 July 2013 formed part of docx4j 
  *  and were contributed under ASL v2 (a copy of which is incorporated
  *  herein by reference and applies to those portions). 
@@ -40,7 +40,6 @@ import org.docx4j.wml.Tr;
 import org.junit.Test;
 import org.junit.Before;
 
-import java.math.BigInteger;
 import java.util.List;
 
 public class TableCellMergeTest {
@@ -117,9 +116,25 @@ public class TableCellMergeTest {
 		assertNotNull("vMerge exists in first column", vmerge(tr2, 0));
 		assertNull("no vMerge in second column", vmerge(tr2, 1));
 
-		TcPrInner.GridSpan gridSpan = ((Tc) tr2.get(0)).getTcPr().getGridSpan();
-		assertNotNull("gridSpan exists in first column", gridSpan);
-		assertEquals(BigInteger.valueOf(2), gridSpan.getVal());
+		// 2 grid columns on openhtmltopdf 1.1.x; 1 from 1.2.0, which makes the colspan past the
+		// last column one column (its #301)
+		List<Object> tr1 = ((Tr) tbl.get(0)).getContent();
+		assertEquals("the merged cell's grid columns", gridSpan(tr1, 0), gridSpan(tr2, 0));
+	}
+
+	@Test public void testVerticalAndHorizontalCellMergingOnTheRight() throws Docx4JException {
+
+		List<Object> tbl = table(
+				"<tr><td>0</td><td rowspan='2' colspan='2'>1</td></tr>" +
+				"<tr><td>3</td></tr>"
+			);
+		List<Object> tr1 = ((Tr) tbl.get(0)).getContent();
+		List<Object> tr2 = ((Tr) tbl.get(1)).getContent();
+		assertEquals("two cells in second row", 2, tr2.size());
+
+		assertNull("no vMerge in first column", vmerge(tr2, 0));
+		assertNotNull("vMerge exists in second column", vmerge(tr2, 1));
+		assertEquals("the merged cell's grid columns", gridSpan(tr1, 1), gridSpan(tr2, 1));
 	}
 
 	private List<Object> convert(String xhtml) throws Docx4JException {
@@ -127,9 +142,23 @@ public class TableCellMergeTest {
 		return XHTMLImporter.convert(xhtml, "");
 	}
 
+	/** The table's rows, each of which must fill its grid: these tables have no short rows. */
 	private List<Object> table(String tableContent) throws Docx4JException {
 		List<Object> converted = convert("<div><table>" +tableContent + "</table></div>");
-		return ((Tbl) converted.get(0)).getContent();
+		Tbl tbl = (Tbl) converted.get(0);
+		int gridCols = tbl.getTblGrid().getGridCol().size();
+		for (int r = 0; r < tbl.getContent().size(); r++) {
+			List<Object> tr = ((Tr) tbl.getContent().get(r)).getContent();
+			int spanned = 0;
+			for (int c = 0; c < tr.size(); c++) spanned += gridSpan(tr, c);
+			assertEquals("row " + (r+1) + "'s cells span the grid's " + gridCols + " columns", gridCols, spanned);
+		}
+		return tbl.getContent();
+	}
+
+	private int gridSpan(List<Object> row, int col) {
+		TcPrInner.GridSpan gridSpan = ((Tc) row.get(col)).getTcPr().getGridSpan();
+		return gridSpan == null ? 1 : gridSpan.getVal().intValue();
 	}
 
 	private TcPrInner.VMerge vmerge(List<Object> row, int col) {

@@ -449,8 +449,8 @@ public class TableHelper {
         } 
 */            		
 		// colspan support: horizontally merged cells are represented by one cell
-		// with a gridSpan attribute; 
-		int colspan = tcb.getStyle().getColSpan(); 
+		// with a gridSpan attribute, in the table's grid columns
+		int colspan = effectiveColSpan(tcb);
 		if (colspan>1) {
 			
 			TcPr tcPr2 = tc.getTcPr();
@@ -607,6 +607,20 @@ public class TableHelper {
 	}
 
 	/**
+	 * How many of the table's grid columns the cell spans: openhtmltopdf's effective columns, of
+	 * which setupTblGrid writes one w:gridCol each.  An effective column can stand for several
+	 * columns.  From openhtmltopdf 1.2.0 (its #301), a colspan reaching past the last column adds
+	 * one column for the rest of the span, so a cell's colspan can be more than its grid columns,
+	 * and its column (getCol) more than its effective column.
+	 */
+	static int effectiveColSpan(TableCellBox tcb) {
+		TableBox table = tcb.getTable();
+		int first = table.colToEffCol(tcb.getCol());
+		int end = table.colToEffCol(tcb.getCol() + tcb.getStyle().getColSpan());
+		return Math.max(1, end - first);
+	}
+
+	/**
 	 * Rowspan and colspan support.
 	 * Search for lower parts of vertically merged cells, adjacent to current cell in given direction.
 	 * Then insert the appropriate number of dummy cells, with the same horizontal merging as in their top parts into row context.
@@ -622,7 +636,8 @@ public class TableHelper {
 		ArrayList<TableCellBox> adjCells = new ArrayList<TableCellBox>();
 		int numEffCols = tcb.getTable().numEffCols();
 
-		for ( int i = tcb.getCol(); i >= 0 && i < numEffCols; i += backwards ? -1 : 1 ) {
+		int effCol = tcb.getTable().colToEffCol(tcb.getCol()); // cellAt takes an effective column
+		for ( int i = effCol; i >= 0 && i < numEffCols; i += backwards ? -1 : 1 ) {
 
 			TableSectionBox tsb = tcb.getSection();
 			TableCellBox adjCell = tsb.cellAt(tcb.getRow(), i);
@@ -662,7 +677,7 @@ public class TableHelper {
 			//vm.setVal("continue");
 			tcPr.setVMerge(vm);
 
-			int colspan = adjCell.getStyle().getColSpan();
+			int colspan = effectiveColSpan(adjCell);
 			if (colspan > 1) {
 				GridSpan gs = Context.getWmlObjectFactory().createTcPrInnerGridSpan();
 				gs.setVal( BigInteger.valueOf(colspan));

@@ -24,6 +24,14 @@ Changes in Version 17.3.6
   break-inside: avoid-page work too.  The same NullPointerException, on any openhtmltopdf, where
   a CSS white-list (setCssWhiteList) left out page-break-before or page-break-after, is fixed too.
 
+- With openhtmltopdf 1.2.0, a cell whose colspan reaches past the table's last column made its
+  row wider than the table's grid (w:tblGrid), and where the cell also has a rowspan, the rows
+  below lost their part of the merged cell, so their cells moved left.  From 1.2.0 (its #301),
+  openhtmltopdf makes the rest of such a span one column, as WebKit does, where it used to make
+  a column for each.  A cell's w:gridSpan now counts the table's grid columns, as w:tblGrid
+  does.  With openhtmltopdf 1.1.x, including the 1.1.103 this release uses, the output is
+  unchanged.
+
 - On Java 25, a document nested more than 100 elements deep doesn't convert.  Java 25's default
   XML limits (its conf/jaxp.properties) include jdk.xml.maxElementDepth=100, where Java 21 has
   none; Java 26 has the same limit.  For deeper documents, set -Djdk.xml.maxElementDepth to a
