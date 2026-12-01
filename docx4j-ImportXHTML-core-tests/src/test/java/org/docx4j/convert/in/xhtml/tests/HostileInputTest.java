@@ -64,6 +64,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.pptx4j.convert.in.xhtml.XHTMLtoPPTX;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXParseException;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -314,9 +315,47 @@ public class HostileInputTest {
 				} catch (Docx4JException expected) {
 					// not openhtmltopdf's unchecked XRRuntimeException, which all but convert(String) let out
 					Assert.assertTrue(where + ": " + expected.getMessage(), expected.getMessage().startsWith("issues at Line 1"));
+					// and the parser's reason after the line and column
+					Assert.assertTrue(where + ": " + expected.getMessage(),
+							expected.getMessage().endsWith(": " + saxParseException(expected).getMessage()));
 				}
 			}
 		}
+	}
+
+	@Test
+	public void elementDepthLimitGivesTheReason() throws Exception {
+		// Java 25's conf/jaxp.properties sets jdk.xml.maxElementDepth=100, where Java 21's sets no
+		// limit.  The system property overrides that file, so the test sets it either way.
+		String deep = "<html " + XHTML_NS + "><body>" + "<div>".repeat(98) + "<p>x</p>" + "</div>".repeat(98)
+				+ "</body></html>"; // the p at depth 101
+		String old = System.getProperty("jdk.xml.maxElementDepth");
+		try {
+			System.setProperty("jdk.xml.maxElementDepth", "100");
+			try {
+				importer(false).convert(deep, null);
+				Assert.fail("depth 101 converted");
+			} catch (Docx4JException expected) {
+				Assert.assertTrue(expected.getMessage(), expected.getMessage().startsWith("issues at Line 1"));
+				// Java 25 names the limit jdk.xml.maxElementDepth, Java 21 maxElementDepth
+				Assert.assertTrue(expected.getMessage(), expected.getMessage().contains("maxElementDepth"));
+			}
+			// 0 is no limit, as the CHANGELOG suggests for deeper documents
+			System.setProperty("jdk.xml.maxElementDepth", "0");
+			Assert.assertFalse(importer(false).convert(deep, null).isEmpty());
+		} finally {
+			if (old == null) {
+				System.clearProperty("jdk.xml.maxElementDepth");
+			} else {
+				System.setProperty("jdk.xml.maxElementDepth", old);
+			}
+		}
+	}
+
+	private static SAXParseException saxParseException(Throwable t) {
+		while (t != null && !(t instanceof SAXParseException)) t = t.getCause();
+		Assert.assertNotNull("no SAXParseException among the causes", t);
+		return (SAXParseException) t;
 	}
 
 		@Test

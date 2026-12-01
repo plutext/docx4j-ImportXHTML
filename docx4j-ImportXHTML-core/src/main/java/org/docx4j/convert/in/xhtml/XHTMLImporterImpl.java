@@ -1151,9 +1151,9 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 
     /**
      * The Docx4JException for a document openhtmltopdf's XMLResource couldn't parse, with the
-     * line and column where it isn't well-formed.  XMLResource throws its own unchecked
-     * XRRuntimeException; every convert that parses gives this instead (CR-005), as
-     * convert(String) always did.
+     * line and column where it isn't well-formed, or where it passed one of the JDK's XML limits,
+     * and the parser's reason.  XMLResource throws its own unchecked XRRuntimeException; every
+     * convert that parses gives this instead (CR-005), as convert(String) always did.
      */
     private static Docx4JException notWellFormed(com.openhtmltopdf.util.XRRuntimeException xre) {
     	// javax.xml.transform.TransformerException te
@@ -1161,11 +1161,13 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     	if (t instanceof javax.xml.transform.TransformerException) {
         	log.error(t.getMessage(), t);
         	// eg content of elements must consist of well-formed character data or markup.
+        	// or a JDK limit, such as Java 25's jdk.xml.maxElementDepth=100 (JAXP00010006)
         	Throwable t2 = ((javax.xml.transform.TransformerException)t).getCause();
         	if (t2 instanceof org.xml.sax.SAXParseException) {
         		return new Docx4JException(
 	        			"issues at Line " + ((org.xml.sax.SAXParseException)t2).getLineNumber() 
-	        			+ ", Col " + ((org.xml.sax.SAXParseException)t2).getColumnNumber(), t);
+	        			+ ", Col " + ((org.xml.sax.SAXParseException)t2).getColumnNumber()
+	        			+ ": " + t2.getMessage(), t);
         	}
     		return new Docx4JException(
         			((javax.xml.transform.TransformerException)t).getLocationAsString(), t);

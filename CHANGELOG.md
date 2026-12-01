@@ -1,6 +1,30 @@
 CHANGELOG
 =========
 
+Version 17.3.6
+===============
+
+Not yet released.
+
+Changes in Version 17.3.6
+--------------------------
+
+- On Java 25, a document nested more than 100 elements deep doesn't convert.  Java 25's default
+  XML limits (its conf/jaxp.properties) include jdk.xml.maxElementDepth=100, where Java 21 has
+  none; Java 26 has the same limit.  For deeper documents, set -Djdk.xml.maxElementDepth to a
+  larger number (0 for no limit).  docx4j's own parsers then use it too, unless docx4j.properties
+  sets docx4j.xml.maxElementDepth (see docx4j 17.3.6's CHANGELOG).  The Docx4JException for a
+  document that can't be parsed now gives the parser's reason after the line and column, for
+  example "issues at Line 1, Col 571: JAXP00010006: The element "p" has a depth of "101" that
+  exceeds the limit "100" set by "jdk.xml.maxElementDepth"."  Before, it gave only the line and
+  column, as if the document weren't well-formed.
+
+- From docx4j 17.3.6, docx4j reads a part no deeper than docx4j.xml.maxElementDepth (256; 512
+  from docx4j 17.3.8), on any Java.  The importer can make a docx deeper than that (about 80
+  nested tables reach 256): it saves, but docx4j can't read it back or convert it to PDF unless
+  that property is raised (0 for no limit).
+
+
 Version 17.3.5  (uses openhtmltopdf 1.1.103)
 ===============
 

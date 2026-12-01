@@ -208,7 +208,8 @@ public class WordRangeTest {
 				{"ul{padding-left:5000pt}", "<ul><li>x</li></ul>"},
 				{"", nest("<blockquote>", "</blockquote>", 60, "<p>x</p>")},
 				{"", nest("<div style=\"margin-left:40px\">", "</div>", 60, "<p>x</p>")},
-				{"", nest("<ul><li>l", "</li></ul>", 50, "")},
+				// 49 deep puts the last li at depth 100, the most Java 25's jdk.xml.maxElementDepth allows
+				{"", nest("<ul><li>l", "</li></ul>", 49, "")},
 				{"ul{padding-left:5000pt}", "<table><tr><td><ul><li>x</li><li><p>a</p><p>b</p></li></ul></td></tr></table>"},
 				{"ul{padding-left:5000pt}", "<ul><li><p>a</p><table><tr><td>x</td></tr></table></li></ul>"},
 		};
