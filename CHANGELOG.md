@@ -6,8 +6,23 @@ Version 17.3.6
 
 Not yet released.
 
+Contributors to this release
+----------------------------
+
+plantexchen
+
+
 Changes in Version 17.3.6
 --------------------------
+
+- With openhtmltopdf 1.1.107 or later in place of the 1.1.103 this release uses, every convert
+  threw a NullPointerException from addPageBreakBefore (#120).  From 1.1.107, openhtmltopdf
+  treats page-break-before, -after and -inside as shorthands for break-before, -after and
+  -inside, as CSS Fragmentation Level 3 does, and the importer read only the page-break-* names.
+  It now reads both, so with 1.1.107 or later, page breaks, w:pageBreakBefore, w:keepNext and
+  w:keepLines come out as they do with 1.1.103, and break-before: page, break-after: page and
+  break-inside: avoid-page work too.  The same NullPointerException, on any openhtmltopdf, where
+  a CSS white-list (setCssWhiteList) left out page-break-before or page-break-after, is fixed too.
 
 - On Java 25, a document nested more than 100 elements deep doesn't convert.  Java 25's default
   XML limits (its conf/jaxp.properties) include jdk.xml.maxElementDepth=100, where Java 21 has

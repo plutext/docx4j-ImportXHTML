@@ -127,6 +127,7 @@ import org.w3c.dom.css.CSSPrimitiveValue;
 import org.xml.sax.InputSource;
 
 import com.openhtmltopdf.css.constants.CSSName;
+import com.openhtmltopdf.css.newmatch.CascadedStyle;
 import com.openhtmltopdf.css.sheet.PropertyDeclaration;
 import com.openhtmltopdf.css.sheet.StylesheetInfo;
 import com.openhtmltopdf.css.constants.IdentValue;
@@ -1371,9 +1372,44 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	            }
             }
         }
-    	
+
+        legacyPageBreaks(cs, cssMap);
+
         return cssMap;
-    	
+
+    }
+
+    /** Each break-* longhand, and the page-break-* name docx4j and this importer read it by. */
+    private static final String[][] LEGACY_PAGE_BREAKS = {
+    		{"break-before", "page-break-before"},
+    		{"break-after", "page-break-after"},
+    		{"break-inside", "page-break-inside"}};
+
+    /**
+     * From openhtmltopdf 1.1.107, page-break-before, -after and -inside are legacy shorthands for
+     * break-before, -after and -inside, as in CSS Fragmentation Level 3, so a CalculatedStyle has
+     * only the break-* longhands, and page-break-before: always is break-before: page (#120).
+     * docx4j's PropertyFactory and this importer read the page-break-* names, so each goes there,
+     * in CSS 2's values.  Before 1.1.107, the page-break-* properties are there already.
+     */
+    private static void legacyPageBreaks(CalculatedStyle cs, Map<String, PropertyValue> cssMap) {
+    	for (String[] names : LEGACY_PAGE_BREAKS) {
+    		if (cssMap.containsKey(names[1])) continue; // openhtmltopdf before 1.1.107
+    		if (cssWhiteList!=null
+    				&& !cssWhiteList.contains(names[1]) && !cssWhiteList.contains(names[0])) continue;
+    		CSSName longhand = CSSName.getByPropertyName(names[0]); // no break-inside before 1.1.107
+    		if (longhand==null) continue;
+    		FSDerivedValue val = cs.valueByName(longhand);
+    		if (!(val instanceof IdentValue)) continue;
+    		String ident = val.asString();
+    		if ("page".equals(ident)) {
+    			cssMap.put(names[1], new PropertyValue(IdentValue.ALWAYS));
+    		} else if ("avoid-page".equals(ident)) {
+    			cssMap.put(names[1], new PropertyValue(IdentValue.AVOID));
+    		} else if (!"column".equals(ident) && !"avoid-column".equals(ident)) {
+    			cssMap.put(names[1], new PropertyValue((IdentValue)val)); // auto, avoid, always, left, right
+    		}
+    	}
     }
     
 
@@ -2163,8 +2199,8 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     private void addPageBreakBefore(BlockBox box) {
     	
         Map<String, PropertyValue> cssMap = getCascadedProperties(box.getStyle());
-        PropertyValue pageBreakAfter = cssMap.get("page-break-before");
-        if("always".equals(pageBreakAfter.getCssText())){
+        PropertyValue pageBreakBefore = cssMap.get("page-break-before"); // none if white-listed out
+        if (pageBreakBefore!=null && "always".equals(pageBreakBefore.getCssText())) {
 
             Br br = Context.getWmlObjectFactory().createBr();
             br.setType(PAGE);
@@ -2180,8 +2216,8 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     private void addPageBreakAfter(BlockBox box) {
     	
         Map<String, PropertyValue> cssMap = getCascadedProperties(box.getStyle());
-        PropertyValue pageBreakAfter = cssMap.get("page-break-after");
-        if("always".equals(pageBreakAfter.getCssText())){
+        PropertyValue pageBreakAfter = cssMap.get("page-break-after"); // none if white-listed out
+        if (pageBreakAfter!=null && "always".equals(pageBreakAfter.getCssText())) {
         	
             Br br = Context.getWmlObjectFactory().createBr();
             br.setType(PAGE);
@@ -3027,19 +3063,26 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	
     /** The element whose inline content is being processed, for an anonymous InlineBox. */
     private Element inlineOwner;
-    
+
+    /** openhtmltopdf's break-inside, from 1.1.107; null before. */
+    private static final CSSName BREAK_INSIDE = CSSName.getByPropertyName("break-inside");
+
     /**
      * Whether page-break-inside, as it applies to this element, is the author's: set by a style
      * attribute, a style element or a linked stylesheet, on the element or on the nearest ancestor
      * that sets it (the property is inherited).  From 1.1.79, openhtmltopdf's default stylesheet
      * sets it on thead, which would give w:keepLines to each paragraph in a header row (CR-006 D1).
+     * From 1.1.107, page-break-inside declares break-inside (#120).
      */
     private boolean isAuthorPageBreakInside(Styleable styleable) {
     	Node n = styleable==null ? null : styleable.getElement();
     	if (n==null) n = inlineOwner; // an anonymous InlineBox, eg the text in a th
     	for (; n instanceof Element; n = n.getParentNode()) {
-    		PropertyDeclaration declared = renderer.getSharedContext().getCss()
-    				.getCascadedStyle((Element)n, false).propertyByName(CSSName.PAGE_BREAK_INSIDE);
+    		CascadedStyle cascaded = renderer.getSharedContext().getCss().getCascadedStyle((Element)n, false);
+    		PropertyDeclaration declared = cascaded.propertyByName(CSSName.PAGE_BREAK_INSIDE);
+    		if (declared==null && BREAK_INSIDE!=null) {
+    			declared = cascaded.propertyByName(BREAK_INSIDE);
+    		}
     		if (declared!=null && !"inherit".equalsIgnoreCase(declared.getValue().getCssText())) {
     			return declared.getOrigin()==StylesheetInfo.AUTHOR;
     		}
