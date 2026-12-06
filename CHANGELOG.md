@@ -1,21 +1,30 @@
 CHANGELOG
 =========
 
-Version 17.3.6
+Version 17.3.8  (uses openhtmltopdf 1.1.103)
 ===============
 
-Not yet released.
+7 December 2026
+
+There is no docx4j-ImportXHTML 17.3.6 or 17.3.7: this release goes with docx4j 17.3.8, which it
+uses.
 
 Contributors to this release
 ----------------------------
 
+Claude Opus 5.5
+
+Jason Harrop
+
 plantexchen
 
 
-Changes in Version 17.3.6
+Changes in Version 17.3.8
 --------------------------
 
-- With openhtmltopdf 1.1.107 or later in place of the 1.1.103 this release uses, every convert
+**Later openhtmltopdf releases (1.1.107 to 1.2.0)**
+
+- **page breaks** With openhtmltopdf 1.1.107 or later in place of the 1.1.103 this release uses, every convert
   threw a NullPointerException from addPageBreakBefore (#120).  From 1.1.107, openhtmltopdf
   treats page-break-before, -after and -inside as shorthands for break-before, -after and
   -inside, as CSS Fragmentation Level 3 does, and the importer read only the page-break-* names.
@@ -24,13 +33,15 @@ Changes in Version 17.3.6
   break-inside: avoid-page work too.  The same NullPointerException, on any openhtmltopdf, where
   a CSS white-list (setCssWhiteList) left out page-break-before or page-break-after, is fixed too.
 
-- With openhtmltopdf 1.2.0, a cell whose colspan reaches past the table's last column made its
+- **table colspan** With openhtmltopdf 1.2.0, a cell whose colspan reaches past the table's last column made its
   row wider than the table's grid (w:tblGrid), and where the cell also has a rowspan, the rows
   below lost their part of the merged cell, so their cells moved left.  From 1.2.0 (its #301),
   openhtmltopdf makes the rest of such a span one column, as WebKit does, where it used to make
   a column for each.  A cell's w:gridSpan now counts the table's grid columns, as w:tblGrid
   does.  With openhtmltopdf 1.1.x, including the 1.1.103 this release uses, the output is
   unchanged.
+
+**XML element depth limits**
 
 - On Java 25, a document nested more than 100 elements deep doesn't convert.  Java 25's default
   XML limits (its conf/jaxp.properties) include jdk.xml.maxElementDepth=100, where Java 21 has
@@ -42,10 +53,11 @@ Changes in Version 17.3.6
   exceeds the limit "100" set by "jdk.xml.maxElementDepth"."  Before, it gave only the line and
   column, as if the document weren't well-formed.
 
-- From docx4j 17.3.6, docx4j reads a part no deeper than docx4j.xml.maxElementDepth (256; 512
-  from docx4j 17.3.8), on any Java.  The importer can make a docx deeper than that (about 80
-  nested tables reach 256): it saves, but docx4j can't read it back or convert it to PDF unless
-  that property is raised (0 for no limit).
+- docx4j reads a part no deeper than docx4j.xml.maxElementDepth, on any Java: 512 in docx4j
+  17.3.8, which this release uses (256 in docx4j 17.3.6 and 17.3.7).  The importer can make a
+  docx deeper than that (169 nested tables reach 513): it saves, but when docx4j opens it, the
+  main document part comes back empty and docx4j logs the parser's error, unless that property
+  is raised (0 for no limit).
 
 
 Version 17.3.5  (uses openhtmltopdf 1.1.103)
