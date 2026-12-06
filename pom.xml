@@ -7,8 +7,8 @@
 	<version>${revision}</version>
 	
 	<properties>
-		<revision>17.3.8</revision>
-		<version.docx4j>17.3.9-SNAPSHOT</version.docx4j>
+		<revision>17.3.9-SNAPSHOT</revision>
+		<version.docx4j>17.3.8</version.docx4j>
 		<packaging.type>jar</packaging.type>
 	    <!-- <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding> -->
 	    <!-- github server corresponds to entry in ~/.m2/settings.xml -->
