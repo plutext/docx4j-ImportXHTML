@@ -8,7 +8,7 @@
 	
 	<properties>
 		<revision>17.3.8</revision>
-		<version.docx4j>17.3.8</version.docx4j>
+		<version.docx4j>17.3.9-SNAPSHOT</version.docx4j>
 		<packaging.type>jar</packaging.type>
 	    <!-- <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding> -->
 	    <!-- github server corresponds to entry in ~/.m2/settings.xml -->
@@ -93,7 +93,7 @@
 	
 	<scm>
 		<developerConnection>scm:git|git@github.com:plutext/docx4j-ImportXHTML.git</developerConnection>
-		<tag>docx4j-ImportXHTML-17.3.6-SNAPSHOT</tag>
+		<tag>docx4j-ImportXHTML-17.3.9-SNAPSHOT</tag>
 		<url>https://github.com/plutext/docx4j-ImportXHTML</url>
 	</scm>
   
