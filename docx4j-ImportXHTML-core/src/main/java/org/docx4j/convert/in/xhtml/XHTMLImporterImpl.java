@@ -98,8 +98,6 @@ import org.docx4j.wml.CTBookmark;
 import org.docx4j.wml.CTMarkupRange;
 import org.docx4j.wml.CTSimpleField;
 import org.docx4j.wml.ContentAccessor;
-import org.docx4j.wml.DocDefaults.RPrDefault;
-import org.docx4j.wml.HpsMeasure;
 import org.docx4j.wml.P;
 import org.docx4j.wml.P.Hyperlink;
 import org.docx4j.wml.PPr;
@@ -740,29 +738,16 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	
 
 	/**
-	 * Use the default font size in this docx, as equivalent of CSS font-size: medium
+	 * Use the default font size in this docx, as equivalent of CSS font-size: medium:
+	 * the w:sz its w:rPrDefault states; where its w:rPrDefault states none, the standard's
+	 * 10pt; and where it has no w:rPrDefault (or no styles part), Word's 12pt, as docx4j's
+	 * DocumentDefaults gives them.
 	 * @since 3.0
 	 */
 	private void setDefaultFontSize() {
 		
-		StyleDefinitionsPart sdp = wordMLPackage.getMainDocumentPart().getStyleDefinitionsPart();
-		if (sdp!=null
-			 && sdp.getJaxbElement().getDocDefaults()!=null) {
-			
-			RPrDefault rPrDefault = sdp.getJaxbElement().getDocDefaults().getRPrDefault();
-			
-			// <w:rPrDefault>
-			//   <w:rPr>
-			//     <w:sz w:val="22"/>
-		        
-			if (rPrDefault!=null
-					&& rPrDefault.getRPr()!=null
-						&& rPrDefault.getRPr().getSz()!=null) {
-				
-				HpsMeasure sz = rPrDefault.getRPr().getSz();
-				FontSize.mediumHalfPts.set(sz.getVal());
-			}
-		}
+		RPr rPr = wordMLPackage.getMainDocumentPart().getDocumentDefaults().getRPr();
+		FontSize.mediumHalfPts.set(rPr.getSz()!=null ? rPr.getSz().getVal() : BigInteger.valueOf(20));
 	}
 	
 	private void unsetDefaultFontSize() {
@@ -793,13 +778,15 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	 */
 	private String stylesToCSS() throws CyclicStylesException {
 		
-		String css = wordMLPackage.getMainDocumentPart().getStyleDefinitionsPart().getCss();
+		StyleDefinitionsPart sdp = wordMLPackage.getMainDocumentPart().getStyleDefinitionsPart();
+		if (sdp==null) return ""; // no styles part, so no Word style for @class to map to
+		String css = sdp.getCss();
 		
 		if (css==null) {
 			StringBuilder result = new StringBuilder();
 			HtmlCssHelper.createCssForStyles(wordMLPackage, wordMLPackage.getMainDocumentPart().getStyleTree(), result);
 			css = result.toString();
-			wordMLPackage.getMainDocumentPart().getStyleDefinitionsPart().setCss(css);
+			sdp.setCss(css);
 		}
 		
 		log.info(css);

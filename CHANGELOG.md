@@ -21,6 +21,19 @@ Changes in Version 17.3.9
   Word keeps those apart already.  Where the content a convert returns starts with a table, and
   the caller adds it after a table, the caller still has to separate them.
 
+- This release needs docx4j 17.3.9, for its DocumentDefaults (docx4j CR-085).
+
+- CSS font-size: medium, the size of text whose HTML sets none, is the docx's default text size.
+  It was the w:sz the docx's w:rPrDefault states, or else 11pt.  It is now that size as docx4j
+  17.3.9's DocumentDefaults gives it: the w:sz the w:rPrDefault states; 10pt, the standard's,
+  where the w:rPrDefault states no size; and 12pt, Word's, where there is no w:rPrDefault, or no
+  styles part.  A docx docx4j creates states 11pt, so it imports as before.  With docx4j 17.3.8, a
+  w:rPrDefault with no size gave 10pt only because docx4j wrote w:sz 20 into the styles part
+  before the importer read it; docx4j 17.3.9 no longer writes it.
+
+- Importing into a docx with no styles part threw a NullPointerException (in stylesToCSS).  It
+  now converts, @class mapping to no Word style, and no styles part is added.
+
 
 Version 17.3.8  (uses openhtmltopdf 1.1.103)
 ===============
