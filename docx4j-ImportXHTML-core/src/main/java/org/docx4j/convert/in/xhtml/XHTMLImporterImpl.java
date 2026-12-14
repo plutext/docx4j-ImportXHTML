@@ -94,6 +94,7 @@ import org.docx4j.utils.ResourceUtils;
 import org.docx4j.wml.Body;
 import org.docx4j.wml.BooleanDefaultTrue;
 import org.docx4j.wml.Br;
+import org.docx4j.wml.CTBookmark;
 import org.docx4j.wml.CTMarkupRange;
 import org.docx4j.wml.CTSimpleField;
 import org.docx4j.wml.ContentAccessor;
@@ -106,6 +107,7 @@ import org.docx4j.wml.PPrBase;
 import org.docx4j.wml.PPrBase.Ind;
 import org.docx4j.wml.PPrBase.NumPr;
 import org.docx4j.wml.PPrBase.PStyle;
+import org.docx4j.wml.ParaRPr;
 import org.docx4j.wml.R;
 import org.docx4j.wml.RFonts;
 import org.docx4j.wml.RPr;
@@ -1482,6 +1484,32 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     	if (attachmentPointH!=null) return attachmentPointH;
     	return getCurrentParagraph(true);
     }
+
+    /**
+     * Word reads a table followed at once by another, with at most bookmarks between them,
+     * as one table, unless their style, float, direction or layout differ.  So before a
+     * table which would follow a table, write what Word's own HTML import writes there: an
+     * empty paragraph whose mark is hidden (w:vanish).  The tables stay two, and no empty
+     * line shows.  Bookmarks the new table starts stay next to it.
+     */
+    private void separateFromPreviousTable(ContentAccessor contentContext) {
+
+    	List<Object> content = contentContext.getContent();
+    	int at = content.size();
+    	while (at>0 && XmlUtils.unwrap(content.get(at-1)) instanceof CTBookmark) at--; // starts, for the new table
+    	int i = at;
+    	while (i>0 && XmlUtils.unwrap(content.get(i-1)) instanceof CTMarkupRange) i--; // ends, for the previous one
+    	if (i==0 || !(XmlUtils.unwrap(content.get(i-1)) instanceof Tbl)) return;
+
+    	ParaRPr markRPr = Context.getWmlObjectFactory().createParaRPr();
+    	markRPr.setVanish(new BooleanDefaultTrue());
+    	PPr pPr = Context.getWmlObjectFactory().createPPr();
+    	pPr.setRPr(markRPr);
+    	P p = Context.getWmlObjectFactory().createP();
+    	p.setPPr(pPr);
+    	content.add(at, p);
+    	displayNoneHelper.created(p); // hidden content with the table after it, if that is hidden
+    }
     
 
 
@@ -1676,6 +1704,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
         			// remove it
         			contentContext.getContent().remove(currentP);
         		}
+        		separateFromPreviousTable(contentContext);
         		
         		Tbl tbl = Context.getWmlObjectFactory().createTbl();
         		contentContext.getContent().add(tbl);
@@ -1732,6 +1761,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
         			// remove it
         			contentContext.getContent().remove(currentP);
         		}            		
+        		separateFromPreviousTable(contentContext);
         		
         		Tbl tbl = Context.getWmlObjectFactory().createTbl();
         		contentContext.getContent().add(tbl);

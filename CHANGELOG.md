@@ -1,6 +1,27 @@
 CHANGELOG
 =========
 
+Version 17.3.9
+===============
+
+Not yet released.
+
+Changes in Version 17.3.9
+--------------------------
+
+- Two tables with nothing between them (`<table>...</table><table>...</table>`, or each in its own
+  div) came out as two w:tbl elements with nothing between them, too.  Word reads a table followed
+  at once by another, with at most bookmarks between them, as one table, unless their style,
+  float, direction or layout differ, so it opened them as one.  The importer now writes what
+  Word's own HTML import writes between them: an empty paragraph whose mark is hidden
+  (`<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr></w:p>`).  The tables stay two, and no empty
+  line shows.  This goes for tables in a table cell too, and between the tables of two converts
+  made one after another by the same importer.  It doesn't apply where a paragraph or caption
+  already stands between the tables, or where DivToSdt puts either table in a content control.
+  Word keeps those apart already.  Where the content a convert returns starts with a table, and
+  the caller adds it after a table, the caller still has to separate them.
+
+
 Version 17.3.8  (uses openhtmltopdf 1.1.103)
 ===============
 
