@@ -15,7 +15,8 @@ a CR; include The calc() font-size fix - we need to decide whether it goes in do
 ImportXHTML. Investigate whether the table column widths change brings us closer to word or
 not." D1 was decided by that. Phase 0 done 2026-12-20 on the Word bridge
 (Jason: "do it"; set cr010-r1, Word 16.0.20326.20440): every case as predicted, to 0.01in, and
-5c fitted (H2) (§4; evidence round 4). Word's re-save showed that it takes `w:tcW` as the cell
+5c fitted (H2) (§4; evidence round 4). The CR, its builder, the evidence and
+`dev_docs/fidelity-oracles.md` were committed in 5c5b643. Word's re-save showed that it takes `w:tcW` as the cell
 and rewrites `w:gridCol` with the spacing in, so phase 3 writes both that way (§2.6). Drafted by
 Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding measured first (§2).
 Scope:
