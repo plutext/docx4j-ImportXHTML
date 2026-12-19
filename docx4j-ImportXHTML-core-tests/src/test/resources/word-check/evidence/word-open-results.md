@@ -92,3 +92,87 @@ Recorded in CR-007 §4, round 2, and §5, D6.
 | 4c written 12960 (9.00in) | the line | 72.0 to 720.0pt |
 
 Recorded in CR-009 §4, phase 0.
+
+## Round 4: CR-010 phase 0, 20 December 2026
+
+- Specimens: `cr010-border-spacing-r1.docx`, SHA-256
+  `6805fcc4011486ce22b56f74ef81988040d1a7302d1073e06d9b6fef167fda73`, and
+  `cr010-border-spacing-r1.html`, SHA-256
+  `627c69481dfe3e47dcd726f3c493fb80276d242b4f19594ae649121fc26197e4`, with a `README.txt`, first
+  put on the share in `__tmp/xhtml-cr010/round1/`.
+  - Built by `BorderSpacingProbeBuilder` (this module's test tree, uncommitted then) on
+    openhtmltopdf 1.2.9, at ee86ca3.
+  - Each case's "a" has 1.1.103's widths, as measured, and "b" 1.2.9's. "c" is "b" with each
+    `w:gridCol`, and each `w:tcW` in dxa, less one border-spacing.
+  - The html holds the same tables, for Word's own HTML import.
+- Predictions: CR-010 §4, phase 0.
+- Run on the Word bridge, not by hand (Jason: "do it"), as set `cr010-r1`, staged from copies of
+  the specimens. Each job opened its input in Word and saved it as docx and as PDF.
+  - The VM approved the .html input (its go 921, Jason's approval at 07:36). The run was 07:36:45
+    to 07:38:54 AEDT.
+  - Bridge 958f35f; Word 16.0.20326.20440.
+  - Both opens were silent: no conversion or encoding prompt, no dialog, no repair.
+  - The VM has since ruled that bridge inputs mustn't be taken from `__tmp` on the share. The next
+    round's are built in a scratchpad.
+- Returned (`~/claude-scratch-archive/docx4j-ImportXHTML/cr010-r1-results/`):
+  - the docx, as PDF (3 pages, A4), SHA-256
+    `271b75d85cd233da786d472db7bca5058794b1533c27996ac5f95d2a179eb693`;
+  - the docx, re-saved as docx, `05ffdcc47315b1936a3ad6dc1e848197b0a1b557de432ffa284e6af6e6b511d1`;
+  - the html, as PDF (1 page, A4), `d2db161f9de961899ed7e8360c7e729006bffbd407c2fd3c64909b38c112f86b`;
+  - the html, saved as docx, `67e6e3c5fb07898d33b1b1b14dcd1a0b9028ff0a5fe01bce91da22a612a0842d`.
+- Measured as round 1, at 720 dpi, along the row of each table's first cell text (`measured/`).
+  Widths are from the table's left border to its right border, outside edges. The line is 6.27in
+  in both PDFs.
+
+| Case | Looked for | Word 365 |
+|---|---|---|
+| R `width: 5in`, collapsed, 7185 | 5.00in | 5.00in (360.2pt), at the margin |
+| 1a 5in, `border-spacing: 10pt`, 7771, `w:tblCellSpacing` 100 | 5.97in | 5.97in (429.5pt); 9.8 to 10.3pt between cells and at the edges |
+| 1b 6970 | 5.42in | 5.41in (389.4pt) |
+| 1c 6370 | 5.00in | 4.99in (359.4pt), as R to 0.8pt |
+| 2a 5in, `border="1"` (2px), 7260, 15 | 5.15in | 5.14in (370.0pt); 1.2 to 1.7pt between cells and at the edges |
+| 2b 7140 | 5.06in | 5.06in (364.0pt) |
+| 2c 7050 | 5.00in | 4.99in (359.4pt) |
+| 3b auto width, 10pt, 2656 | 2.42in | 2.41in (173.8pt) |
+| 3c 2056 | 2.00in, each cell on one line | 2.00in (143.8pt); each cell on one line |
+| 4b as 1, a `colspan="2"` cell, 6970 | 5.42in | 5.41in (389.4pt) |
+| 4c 6370 | 5.00in, "ab" over a, b and the gap | 4.99in (359.4pt); "ab" spans a, b and the gap |
+| 5b `width: 100%`, 8797 | fitted, ends at the right margin | fitted: 6.19in (445.9pt) from 0.08in in, ending at the right margin |
+| 5c 8197 | H1 0.08in past the margin, or H2 fitted | H2: as 5b |
+
+Every table but R starts 0.08in (77.8pt) right of the margin, as its `w:tblInd` 115 says.
+
+**What Word stores (its re-save of the docx).**
+- `w:tcW`, `w:tblCellSpacing` and `w:tblInd` are kept as written.
+- `w:gridCol` is rewritten from the `w:tcW`s. The grid's lines run through the middle of each
+  gap between cells, and the first and last columns take the gaps at the table's edges. With
+  the border-spacing (twice `w:tblCellSpacing`):
+  - a middle column is its cell plus one border-spacing;
+  - the first and last are their cell plus one and a half.
+
+  1a's 2531, 2708, 2532 become 2831, 2908, 2832; 2a's 2360, 2538, 2362 become 2405, 2568, 2407.
+- So in Word's model `w:tcW` is the cell's width, and the grid spans the whole table, spacing
+  included. Word drew each cell at its `w:tcW`.
+
+**Word's own HTML import of the same tables** (the html, saved as docx and PDF):
+- Its section is A4 (11906 × 16838) with 1in margins, so the line is the docx's, 1 twip apart.
+  `settings.xml` has no `w:view`.
+- `w:tblW`:
+  - `width: 5in` gives 7200 dxa;
+  - `width: 100%` gives 5000 pct;
+  - auto width gives auto.
+- Every `w:tcW` is auto. The `w:gridCol`s add up to the `w:tblW`: 7200, or 9010 for 100%.
+- `border-spacing: 10pt` is not read. Every table but R gets `w:tblCellSpacing` 15, the HTML
+  default `cellspacing` of 2px, on the table and on each row.
+- `w:tblCellMar` is 15 all round (the cells' 1px padding). There is no `w:tblInd`.
+
+| Table | Word 365 (its import) |
+|---|---|
+| R | 5.01in (360.9pt), at the margin |
+| 1 (10pt) | 5.02in (361.1pt), at the margin; 1.2 to 1.7pt between cells |
+| 2 (`border="1"`) | 4.99in (359.2pt), 0.03in in (an outset border) |
+| 3 (auto) | 1.52in (109.5pt) |
+| 4 (colspan) | 5.02in (361.1pt) |
+| 5 (100%) | 6.27in (451.7pt), margin to margin |
+
+Recorded in CR-010 §2.6 and §4, phase 0.
