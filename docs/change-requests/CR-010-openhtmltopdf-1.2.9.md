@@ -10,7 +10,7 @@ Status: ACCEPTED 2026-12-20 (Jason: "CR-010 decisions as recommended"):
 - D7 (a) phase 3's columns;
 - D8 (a) 17.3.9.
 
-Phases 1 to 3 done 2026-12-20 (Jason: "CR-010 phases 1 to 3"): the suite passes
+Phases 1 to 3 done 2026-12-20 (Jason: "CR-010 phases 1 to 3"), committed in c990239: the suite passes
 (248 tests), and each phase's converts changed only as §4 says. D6 (a) kept for 17.3.9 after a
 second look; its `%` work goes in the release against docx4j 17.3.10 (§5, D6; §4, phase 4).
 Phase 4 next. Proposed the same day. Jason, on the bump check (§2): "yes, bump to 1.2.9 as
