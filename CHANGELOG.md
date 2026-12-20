@@ -76,6 +76,15 @@ Changes in Version 17.3.9
 - Importing into a docx with no styles part threw a NullPointerException (in stylesToCSS).  It
   now converts, @class mapping to no Word style, and no styles part is added.
 
+- The importer no longer logs the document's text at WARN.  Each text run was logged at WARN as
+  it was converted; now it is logged only at DEBUG, as it already was.  The markup of a div that
+  DivToSdt can't put in a content control is logged at DEBUG, not WARN; the WARN that names the
+  context stays.  Quieter too, at DEBUG: "Skipping <property> .. (null value)", which was logged
+  at WARN for five properties of every box, in docx and pptx alike, and the CSS made from the
+  docx's styles, logged at INFO on each convert.  A document of ten text runs logged 240 lines at
+  INFO; it now logs 24, none with its text.  A link whose scheme isn't allowed is still logged at
+  WARN, with its href.
+
 
 Version 17.3.8  (uses openhtmltopdf 1.1.103)
 ===============

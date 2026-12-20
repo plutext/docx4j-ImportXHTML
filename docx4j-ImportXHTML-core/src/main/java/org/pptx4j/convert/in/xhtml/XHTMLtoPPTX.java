@@ -587,7 +587,7 @@ public class XHTMLtoPPTX {
             
             if (val == null) {
             	
-            	log.warn("Skipping " +  name.toString() + " .. (null value)" );            	
+            	log.debug("Skipping " +  name.toString() + " .. (null value)" );            	
             	
             } else {
             	

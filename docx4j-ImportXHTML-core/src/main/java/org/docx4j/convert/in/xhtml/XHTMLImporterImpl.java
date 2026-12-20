@@ -789,7 +789,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 			sdp.setCss(css);
 		}
 		
-		log.info(css);
+		log.debug(css);
 		
 		return css;
 	}
@@ -1274,7 +1274,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
             
             if (val == null) {
             	
-            	log.warn("Skipping " +  name.toString() + " .. (null value)" );            	
+            	log.debug("Skipping " +  name.toString() + " .. (null value)" );            	
             	
             } else {
             	
@@ -2915,8 +2915,6 @@ public class XHTMLImporterImpl implements XHTMLImporter {
             }
             
         } else  {
-            log.warn( "\n\n"+inlineBox.getText() );  // don't use .getText()
-
             String theText = inlineBox.getText(); 
             log.debug("Processing " + theText);
             

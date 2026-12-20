@@ -1,7 +1,7 @@
 /*
  *  This file is part of the docx4j-ImportXHTML library.
  *
- *  Copyright 2014-2022, Plutext Pty Ltd, and contributors.
+ *  Copyright 2014-2026, Plutext Pty Ltd, and contributors.
  *  Portions contributed before 15 July 2013 formed part of docx4j
  *  and were contributed under ASL v2 (a copy of which is incorporated
  *  herein by reference and applies to those portions).
@@ -87,7 +87,7 @@ public class DivToSdt implements DivHandler {
     		
     	} else {
     		log.warn("Couldn't handle div in context " + contentContext.getClass().getName());
-    		log.warn(XmlUtils.w3CDomNodeToString(blockBox.getElement()));
+    		if (log.isDebugEnabled()) log.debug(XmlUtils.w3CDomNodeToString(blockBox.getElement()));
     	}
     	
     	if (sdt==null) {
