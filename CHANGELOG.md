@@ -4,12 +4,22 @@ CHANGELOG
 Version 17.3.9  (uses openhtmltopdf 1.2.9)
 ===============
 
-Not yet released.
+20 December 2026
+
+Contributors to this release
+----------------------------
+
+Claude Opus 5.5
+
+Jason Harrop
+
 
 Changes in Version 17.3.9
 --------------------------
 
-- openhtmltopdf, which lays out the HTML before it is converted, is now 1.2.9, up from 1.1.103
+**openhtmltopdf 1.2.9 (CR-010)**
+
+- **openhtmltopdf 1.2.9** openhtmltopdf, which lays out the HTML before it is converted, is now 1.2.9, up from 1.1.103
   (CR-010).  Its 1.2.0 caught up with much of today's CSS:
   - A `<style>` element in the body now applies, to the whole document, as in a browser.  Before,
     it was laid out as text, so its CSS came out as a paragraph of the docx.
@@ -26,7 +36,7 @@ Changes in Version 17.3.9
   keeps the spacing inside its width, as CSS does (openhtmltopdf 1.1.124), so its columns are
   narrower.  See the next item for what Word draws.
 
-- Tables whose borders aren't collapsed are as wide in Word as the CSS says (CR-010).  Word draws
+- **border-spacing** Tables whose borders aren't collapsed are as wide in Word as the CSS says (CR-010).  Word draws
   each cell as wide as its w:tcW, and leaves `border-spacing` between cells and at the table's
   edges, outside them.  The importer wrote each column's w:tcW and w:gridCol with one
   border-spacing in, so Word drew each column one border-spacing too wide.  Each w:tcW is now the
@@ -37,7 +47,7 @@ Changes in Version 17.3.9
   which has openhtmltopdf's default `border-spacing` of 2px if it sets none: each of its cells is
   now 1.5pt narrower.  w:tblCellSpacing is unchanged.
 
-- The lengths openhtmltopdf 1.2 reads and docx4j's properties don't, those in `calc()`, `min()`,
+- **calc() and the new units** The lengths openhtmltopdf 1.2 reads and docx4j's properties don't, those in `calc()`, `min()`,
   `max()` and `clamp()` and in `ch`, `vw`, `vh`, `vmin` and `vmax`, are resolved by the importer
   to points (CR-010).  Otherwise, a `font-size`, `margin`, `padding-left`, `line-height` or
   `letter-spacing` in one of them would be lost, and docx4j would log an ERROR ("No support for
@@ -51,7 +61,9 @@ Changes in Version 17.3.9
     page, A4 less its 0.5in margins.
   - `ch` is the width of "0" in the font openhtmltopdf lays the text out in.
 
-- Two tables with nothing between them (`<table>...</table><table>...</table>`, or each in its own
+**Tables**
+
+- **touching tables** Two tables with nothing between them (`<table>...</table><table>...</table>`, or each in its own
   div) came out as two w:tbl elements with nothing between them, too.  Word reads a table followed
   at once by another, with at most bookmarks between them, as one table, unless their style,
   float, direction or layout differ, so it opened them as one.  The importer now writes what
@@ -63,9 +75,11 @@ Changes in Version 17.3.9
   Word keeps those apart already.  Where the content a convert returns starts with a table, and
   the caller adds it after a table, the caller still has to separate them.
 
-- This release needs docx4j 17.3.9, for its DocumentDefaults (docx4j CR-085).
+**docx4j 17.3.9 (docx4j CR-085)**
 
-- CSS font-size: medium, the size of text whose HTML sets none, is the docx's default text size.
+- **docx4j version** This release needs docx4j 17.3.9, for its DocumentDefaults (docx4j CR-085).
+
+- **font-size: medium** CSS font-size: medium, the size of text whose HTML sets none, is the docx's default text size.
   It was the w:sz the docx's w:rPrDefault states, or else 11pt.  It is now that size as docx4j
   17.3.9's DocumentDefaults gives it: the w:sz the w:rPrDefault states; 10pt, the standard's,
   where the w:rPrDefault states no size; and 12pt, Word's, where there is no w:rPrDefault, or no
@@ -73,10 +87,12 @@ Changes in Version 17.3.9
   w:rPrDefault with no size gave 10pt only because docx4j wrote w:sz 20 into the styles part
   before the importer read it; docx4j 17.3.9 no longer writes it.
 
-- Importing into a docx with no styles part threw a NullPointerException (in stylesToCSS).  It
+- **no styles part** Importing into a docx with no styles part threw a NullPointerException (in stylesToCSS).  It
   now converts, @class mapping to no Word style, and no styles part is added.
 
-- The importer no longer logs the document's text at WARN.  Each text run was logged at WARN as
+**Logging**
+
+- **document text** The importer no longer logs the document's text at WARN.  Each text run was logged at WARN as
   it was converted; now it is logged only at DEBUG, as it already was.  The markup of a div that
   DivToSdt can't put in a content control is logged at DEBUG, not WARN; the WARN that names the
   context stays.  Quieter too, at DEBUG: "Skipping <property> .. (null value)", which was logged
