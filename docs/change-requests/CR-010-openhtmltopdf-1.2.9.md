@@ -1,6 +1,7 @@
 # CR-010: openhtmltopdf 1.2.9, the lengths docx4j can't read, and columns in the separate-borders model
 
-Status: ACCEPTED 2026-12-20 (Jason: "CR-010 decisions as recommended"):
+Status: DONE 2026-12-20, released in docx4j-ImportXHTML 17.3.9 (§4, phase 4). Accepted 2026-12-20
+(Jason: "CR-010 decisions as recommended"):
 - D1 1.2.9;
 - D2 (a) the fix in ImportXHTML;
 - D3 (a) docx4j's own unit gaps to the docx4j session as a finding;
@@ -13,10 +14,10 @@ Status: ACCEPTED 2026-12-20 (Jason: "CR-010 decisions as recommended"):
 Phases 1 to 3 done 2026-12-20 (Jason: "CR-010 phases 1 to 3"), committed in c990239: the suite passes
 (248 tests), and each phase's converts changed only as §4 says. D6 (a) kept for 17.3.9 after a
 second look; its `%` work goes in the release against docx4j 17.3.10 (§5, D6; §4, phase 4).
-Phase 4 next. Proposed the same day. Jason, on the bump check (§2): "yes, bump to 1.2.9 as
-a CR; include The calc() font-size fix - we need to decide whether it goes in docx4j or in
-ImportXHTML. Investigate whether the table column widths change brings us closer to word or
-not." D1 was decided by that. Phase 0 done 2026-12-20 on the Word bridge
+Phase 4 done 2026-12-20: 17.3.9, release commit 993ba77, on Central the same day. Proposed
+2026-12-20. Jason, on the bump check (§2): "yes, bump to 1.2.9 as a CR; include The calc()
+font-size fix - we need to decide whether it goes in docx4j or in ImportXHTML. Investigate
+whether the table column widths change brings us closer to word or not." D1 was decided by that. Phase 0 done 2026-12-20 on the Word bridge
 (Jason: "do it"; set cr010-r1, Word 16.0.20326.20440): every case as predicted, to 0.01in, and
 5c fitted (H2) (§4; evidence round 4). The CR, its builder, the evidence and
 `dev_docs/fidelity-oracles.md` were committed in 5c5b643. Word's re-save showed that it takes `w:tcW` as the cell
@@ -447,23 +448,70 @@ About 168 of the suite's converts change: each `w:tcW` narrows by 30 twips, and 
 CR-085 (ba539932e), which ee86ca3 needs. So the pom's `version.docx4j` can go from
 17.3.9-SNAPSHOT to 17.3.9 with the release commit.
 
+**Released 2026-12-20** as 17.3.9, with docx4j CR-085's two fixes (ee86ca3), the separator
+between touching tables (0c0494a) and the logging change (35d9802).
+- **The release commit** is 993ba77 ("prepare for 17.3.9 release"), against docx4j 17.3.9, tagged
+  `docx4j-ImportXHTML-17.3.9`. Its CHANGELOG heading names openhtmltopdf 1.2.9. Before it,
+  `clean verify` passed on Java 21, 25, 26 and 27: 248 tests, and BundleIT's 3, with no failures
+  (`~/claude-scratch-archive/docx4j-ImportXHTML/release-17.3.9-2026-12-20/`).
+- **On Central:** docx4j-ImportXHTML-core and docx4j-ImportXHTML-bundle 17.3.9. Each has its
+  sources, javadoc and CycloneDX files, and is signed with Jason's key (4F12076D...AFA87A3B).
+  Checked the same day:
+  - -core's sources jar is 993ba77's `src/main/java`, file for file. Its classes are Java 11
+    bytecode.
+  - -core's pom names openhtmltopdf 1.2.9, docx4j 17.3.9, slf4j-api 2.0.20, mime4j 0.8.15 and
+    PDFBox 3.0.8. It names 31 dependencies, as 17.3.8's did, and not jsoup.
+  - The bundle holds openhtmltopdf 1.2.9, graphics2d 3.0.1, pdfbox and xmpbox 3.0.8, mime4j
+    0.8.15 and jsoup 1.23.2. Its pom's one dependency is docx4j-bundle 17.3.9.
+- **Next:** `VERSION_17_3_10`, from bed2c26 ("prepare for next dev iteration": 17.3.10-SNAPSHOT,
+  on docx4j 17.3.10-SNAPSHOT).
+
 **Then a release against docx4j 17.3.10** (Jason, 2026-12-20: "we will make a release suitable
 for 17.3.9, then a subsequent release against docx4j 17.3.10"). It takes docx4j CR-102's hand-off
 (D3), which isn't this CR's:
-- `CssLengths` takes `em` and `rem` outside `font-size` as the document's default size, as docx4j's
-  classes will (CR-102's D3 and D5), so a length still comes out the same inside `calc()` and outside
-  (D4).
-- A `line-height` in `calc()` made only of `em`, `ex`, `%` and numbers is passed as a `%`. This CR
-  passes every `line-height` in `calc()` in inches, which docx4j 17.3.9 reads as a multiple. Under
-  CR-102's D4 an absolute `line-height` gets a fixed rule, so `calc(1.5em)` would be 18pt where a
-  plain `1.5em` stays 1.5 lines. `rem` isn't one of the relative units here: under CR-102's D5 and
-  §3.3, a plain `rem` `line-height` is a length (the default size times n, with D4's rule), so a
-  `calc()` with `rem` in it stays a length, as a mixed one does (docx4j-76, recorded in CR-102 §5 as
-  8203fb50d; CR-102's phase 0 checks it in Word).
-- Tests that move under CR-102's D3 (`em` in margins) and D6 (an unread unit writes nothing).
+- `CssLengths` takes `rem` outside `font-size` as the document's default size, as docx4j's classes
+  will (CR-102's D5 (b)), so a length still comes out the same inside `calc()` and outside (D4).
+  `em` stays 12pt: Word's own HTML import takes `em` outside `font-size` as a fixed 12pt whatever the
+  text's size, and CR-102's D3 is now (b), docx4j's 12pt kept.
+- A `line-height` in `calc()` made only of `%` and numbers is passed as a `%`, a multiple. Under
+  CR-102, as Word's import has it, a `line-height` in `em`, `ex`, `rem` or an absolute unit is a
+  length with `w:lineRule` atLeast, and only `%` and a unitless number stay multiples. This CR
+  passes a `line-height` in `calc()` in inches, so one with any of those units in it is already
+  right on docx4j 17.3.10 (`calc(1.5em)`: 360 atLeast, as a plain `1.5em`). One of numbers alone
+  already goes as a number (`calc(1.5 * 1)`: 360 auto). But one with a `%` in it is left out (D6):
+  `calc(150%)` writes nothing, where a plain `150%` is 360 auto.
+- `PPrCleanser` compares `w:lineRule` as well as `w:line`. It drops a paragraph's `w:line` where the
+  style's is the same number, whatever either rule, so a direct "360 atLeast" over a style's "360
+  auto" would be lost (docx4j-76). Today the importer writes no rule, so only a style whose own
+  rule isn't auto, as a template's may be, shows it.
+- `CssLengths` may share docx4j's new public `CssLength` (its units, `EM_TWIPS`, `CSS_REMS` and
+  `defaultHalfPoints()`), and pass a `line-height` in pt, which `LineSpacing` now reads.
+- New tests for what CR-102 changes in the output. No existing test fails: built against docx4j
+  17.3.10-SNAPSHOT (28b5a4e91) on 2026-12-21, all 248 still pass. They check `w:line` but not
+  `w:lineRule`, and none uses a unit that docx4j 17.3.9 didn't read. What moved (probe in
+  `~/claude-scratch-archive/docx4j-ImportXHTML/cr102-handoff-2026-12-21/`):
+  - a `line-height` in `em`, `ex`, `in`, `mm` or `pt` gets `w:lineRule` atLeast, and `pt` is
+    written for the first time. A `%` or a unitless number gets `auto`;
+  - a margin in `pc` or `rem` has a value where it was 0 (`3pc` 720, `2rem` 440), and `cm` is
+    exact (`2cm` 1134, was 1135);
+  - a `font-size` in `%`, `in`, `cm` or `rem` is written where nothing was (`150%` 33 half-points,
+    `2rem` 44), and `px` rounds to the half-point (`13px` 20, was 19);
+  - a margin in a unit docx4j doesn't read writes nothing, not 0 (CR-102's D6).
+
+docx4j's side is built: 688e30bd2 on docx4j VERSION_17_3_10 (CR-102 §5 and §11).
+
+Also in that release (Jason, 2026-12-20: "the docx4j.DPI leftover should go on the 17.3.10 list"),
+from issue #68: an image's size goes through `docx4j.DPI` (`dotsToTwip`, since 89a2b0c), so where
+docx4j.properties sets it to other than 96, an image sized in `mm`, `cm` or `in` is scaled too (at
+72, 100mm is 133mm; at 120, 80mm). `px` sizes keep following `docx4j.DPI`, as 89a2b0c meant;
+absolute units convert exactly, as table widths have since CR-008. Probe:
+`~/claude-scratch-archive/docx4j-ImportXHTML/issue68-2026-12-20/`.
+
+What Word's import does, and CR-102's decisions after its phase 0, are in docx4j's CR-102 §10 and §5
+(92dc2af7f; Jason, in the docx4j session: "re-opened decisions as now recommended").
 
 It takes D6's `%` too, with the box (D6): a `%` margin or padding, in `calc()` or not, of the
-containing block's width; a `%` in a `line-height` in `calc()`, of 1em.
+containing block's width; a `%` in a `line-height` in `calc()`, as a multiple.
 
 ## 5. Decisions (for Jason; each with a recommendation)
 
