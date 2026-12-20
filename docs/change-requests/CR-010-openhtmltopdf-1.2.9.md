@@ -10,7 +10,10 @@ Status: ACCEPTED 2026-12-20 (Jason: "CR-010 decisions as recommended"):
 - D7 (a) phase 3's columns;
 - D8 (a) 17.3.9.
 
-Phases 1 to 4 next. Proposed the same day. Jason, on the bump check (§2): "yes, bump to 1.2.9 as
+Phases 1 to 3 done 2026-12-20 (Jason: "CR-010 phases 1 to 3"): the suite passes
+(248 tests), and each phase's converts changed only as §4 says. D6 (a) kept for 17.3.9 after a
+second look; its `%` work goes in the release against docx4j 17.3.10 (§5, D6; §4, phase 4).
+Phase 4 next. Proposed the same day. Jason, on the bump check (§2): "yes, bump to 1.2.9 as
 a CR; include The calc() font-size fix - we need to decide whether it goes in docx4j or in
 ImportXHTML. Investigate whether the table column widths change brings us closer to word or
 not." D1 was decided by that. Phase 0 done 2026-12-20 on the Word bridge
@@ -297,7 +300,8 @@ have, Word 365 draws the border at `w:tblInd`. CSS puts it at the margin.
 
 ### Phase 0: a Word check
 
-Builder `BorderSpacingProbeBuilder` (core-tests, uncommitted), run on 1.2.9. On the share:
+Builder `BorderSpacingProbeBuilder` (core-tests; committed in 5c5b643, deleted with phase 3),
+run on 1.2.9. On the share:
 `__tmp/xhtml-cr010/round1/`. SHA-256:
 - `cr010-border-spacing-r1.docx`: `6805fcc4011486ce22b56f74ef81988040d1a7302d1073e06d9b6fef167fda73`;
 - `.html`: `627c69481dfe3e47dcd726f3c493fb80276d242b4f19594ae649121fc26197e4`;
@@ -364,6 +368,17 @@ They'll be measured at 720 dpi and recorded in `word-check/evidence/word-open-re
 - **The CHANGELOG** names 1.2.9 and why: the bug with `<style>` in the body, the newer CSS, and
   the columns of a fixed-width table with border-spacing narrowing (§2.6).
 
+**Done 2026-12-20.**
+- **The suite** passes, 234 tests with phase 1's. Its converts against ee86ca3's on 1.1.103 differ
+  in the same 4 as §2.2, and `PageBreakTest.cssFragmentationSpellings` now converts. Against
+  §2.2's 1.2.9 run, only the `w:sdt` ids differ.
+- **Tests:**
+  - `StyleInBodyTest`, new: a `<style>` in the body is applied, also to the content before it,
+    and in a div, a cell, a list item and a span, and none of its CSS is written as text.
+  - `ColorAlphaTest.hexWithAlpha`: `#rrggbbaa` and `#rgba` in text, shading, a cell and a
+    border, blended as `rgba()` is, and none where the alpha is 0.
+  - All 4 fail on 1.1.103.
+
 ### Phase 2: the lengths
 
 §2.5's prototype, as D2 to D6 decide. Tests:
@@ -373,6 +388,21 @@ They'll be measured at 720 dpi and recorded in `word-check/evidence/word-open-re
 - a list item's indent, which goes through `ListHelper`.
 
 The `DocxRenderer` viewport goes in this phase too.
+
+**Done 2026-12-20.** As §2.5, with `CssLengths` in core (package-private), and
+`XHTMLImporterImpl.lengthForDocx4j` at the seven sites.
+- **The length probe** gives the prototype's output exactly. The only ERRORs left are docx4j's
+  own `FontSize` gaps (D3). On 1.1.103, the length probe and the CSS probe give HEAD's output
+  exactly.
+- **The suite's converts** are phase 1's, but for the random `w:sdt` ids.
+- **Tests:** `CalcLengthsTest`, new, 8 tests. Each states a length in `calc()` or a 1.2 unit
+  against the plain length it equals (D4). With `setTextWidth` at 5in and no body margin, `vw`
+  is exact. It covers `font-size` alone and nested, the paragraph's properties, indents through
+  `getBBIndentContrib` and `ListHelper`, D6, and tables. All 8 fail without phase 2.
+- **D6, seen in the tests.** A `%` in `calc()` is left out, so the paragraph takes its style's
+  value. For `margin-top` on a `p`, that means no `w:before`, where 1.1.103's parser dropped the
+  declaration and the default stylesheet's 1em (269) applied. Only a re-cascade could give that
+  back.
 
 ### Phase 3: the columns
 
@@ -384,6 +414,30 @@ As D7 decides. In `TableHelper`, for a separate-borders table:
   column: what Word's re-save writes for those `w:tcW`s (§2.6). A one-column table's column gets
   a whole border-spacing more.
 
+**Done 2026-12-20.** `TableHelper.borderSpacing` gives the spacing, 0 when collapsed:
+- the first column gets half of it, rounded as `w:tblCellSpacing` is;
+- the last gets the rest, so the grid adds up to the whole table.
+
+Results:
+- **The converts.** Of the 557 converts that both phase 2 and phase 3 make (with the tests
+  below), 171 change, all in widths only:
+  - every `w:tcW` in dxa narrows by one border-spacing: 308 cells by 30, others by 60, 200, 240
+    or 360;
+  - every edge `w:gridCol` widens by half a spacing (15), and no middle one changes;
+  - a one-column table's column widens by a whole one.
+  - The 15 spanned cells' `w:tcW` stay auto.
+  - At `border-spacing: 4000pt`, the cell's `w:tcW` is its own 150 twips, where it was the step
+    clamped to 32767.
+- **Tests:**
+  - `WordRangeTest.tableWidths` states the cell's 120120, which was 120150.
+  - `BorderSpacingTest`, new, 6 tests: phase 0's case 1 gives `w:tcW` 2070, 2229, 2071 and Word's
+    re-save grid 2370, 2429, 2371, which adds up to 5in as Word draws it. It also covers the
+    default 2px, auto and 100% widths, one column, a colspan, and collapsed borders, unchanged.
+    5 of the 6 fail on phase 2's `TableHelper`.
+  - `BorderSpacingProbeBuilder` (phase 0) is deleted (Jason, 2026-12-20). It couldn't build
+    round 1 from phase 3's grid, and the round's files are on the share with their SHA-256. It
+    stays in 5c5b643.
+
 About 168 of the suite's converts change: each `w:tcW` narrows by 30 twips, and the two edge
 `w:gridCol`s widen by 15. The tests that state those widths change.
 
@@ -392,6 +446,24 @@ About 168 of the suite's converts change: each `w:tcW` narrows by 30 twips, and 
 17.3.9 (D8). docx4j 17.3.9 is on Maven Central (17 December, tag `docx4j-17.3.9`), with
 CR-085 (ba539932e), which ee86ca3 needs. So the pom's `version.docx4j` can go from
 17.3.9-SNAPSHOT to 17.3.9 with the release commit.
+
+**Then a release against docx4j 17.3.10** (Jason, 2026-12-20: "we will make a release suitable
+for 17.3.9, then a subsequent release against docx4j 17.3.10"). It takes docx4j CR-102's hand-off
+(D3), which isn't this CR's:
+- `CssLengths` takes `em` and `rem` outside `font-size` as the document's default size, as docx4j's
+  classes will (CR-102's D3 and D5), so a length still comes out the same inside `calc()` and outside
+  (D4).
+- A `line-height` in `calc()` made only of `em`, `ex`, `%` and numbers is passed as a `%`. This CR
+  passes every `line-height` in `calc()` in inches, which docx4j 17.3.9 reads as a multiple. Under
+  CR-102's D4 an absolute `line-height` gets a fixed rule, so `calc(1.5em)` would be 18pt where a
+  plain `1.5em` stays 1.5 lines. `rem` isn't one of the relative units here: under CR-102's D5 and
+  §3.3, a plain `rem` `line-height` is a length (the default size times n, with D4's rule), so a
+  `calc()` with `rem` in it stays a length, as a mixed one does (docx4j-76, recorded in CR-102 §5 as
+  8203fb50d; CR-102's phase 0 checks it in Word).
+- Tests that move under CR-102's D3 (`em` in margins) and D6 (an unread unit writes nothing).
+
+It takes D6's `%` too, with the box (D6): a `%` margin or padding, in `calc()` or not, of the
+containing block's width; a `%` in a `line-height` in `calc()`, of 1em.
 
 ## 5. Decisions (for Jason; each with a recommendation)
 
@@ -418,7 +490,9 @@ Decided 2026-12-20 (Jason: "CR-010 decisions as recommended").
   **Recommended: (a).** They lose a font size on every version, and they need nothing from the
   layout. They don't block this CR. Under (a), this session sends the finding at Jason's word.
 
-  **Decided 2026-12-20 (Jason): (a).**
+  **Decided 2026-12-20 (Jason): (a).** Sent the same day. docx4j accepted it as its CR-102
+  (623e3c3df, for docx4j 17.3.10); ImportXHTML's part follows in the release after this one
+  (phase 4).
 - **D4. `em`, `ex`, `rem` and `%` inside `calc()`.**
   - (a) As docx4j takes them outside `calc()`. For `font-size`, the docx's medium, so
     `calc(1.5em)` is `1.5em`, and `calc(1em + 2pt)` is 13pt on an 11pt docx. For the other
@@ -448,6 +522,26 @@ Decided 2026-12-20 (Jason: "CR-010 decisions as recommended").
   **Recommended: (a).** It's rare, and (b) means changing the importer's signatures for it.
 
   **Decided 2026-12-20 (Jason): (a).**
+
+  **Looked at again after phase 2, and (a) kept for 17.3.9 (Jason, 2026-12-20: "D6 as now
+  recommended").** Phase 2's tests showed (a) doesn't give 1.1.103's output. 1.1.103's parser
+  dropped the declaration, so the next rule in the cascade applied: for a `p`'s `margin-top`, the
+  default stylesheet's 1em (269). Leaving the value out gives the paragraph style's instead. Neither
+  is CSS's value. What was found:
+  - Every site has the layout box, and `Box.getContainingBlockWidth()` is the base of a `%` margin
+    or padding. So (b) is cheap: a `getCascadedProperties` that takes the box, beside the public one.
+    A prototype gives CSS's value (740 twips for `margin-top: calc(10% + 1pt)` at 5in, 452 in a 3in
+    cell) and changes no other convert in the suite.
+  - A plain `%` margin or padding is wrong on every version: docx4j's `SpaceBefore` and `Indent`
+    don't read `%`, so they write 0 and log "No support for unit 2". The prototype can resolve it
+    too (720 for `10%`).
+  - A `%` in `line-height` is of the font size, not the containing block. Taken as a multiple of
+    1em, as D4 takes `em`, `calc(150%)` gives 360, as a plain `150%` does.
+
+  Both, with `line-height`, go in the release against docx4j 17.3.10 (phase 4), with docx4j
+  CR-102's hand-off: they change the same code and tests, and CR-102's D6 changes what a plain `%`
+  gives (nothing, instead of 0). The prototype is in the archive
+  (`ohtp-1.2.9-bump-2026-12-20/phases-1-3/d6/`).
 - **D7. The columns, after phase 0.**
   - (a) Phase 3: each column less one border-spacing, if Word draws phase 0 as predicted.
   - (b) Leave them, and say in the CHANGELOG that 1.2.9 narrows fixed-width tables.

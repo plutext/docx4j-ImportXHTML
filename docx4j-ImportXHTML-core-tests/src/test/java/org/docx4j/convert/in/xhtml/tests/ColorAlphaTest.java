@@ -46,7 +46,8 @@ import org.pptx4j.convert.in.xhtml.XHTMLtoPPTX;
 /**
  * Colours with alpha (CR-006): Word's have none, so a fully transparent colour is none,
  * and partial alpha is blended over white.  openhtmltopdf parses rgba(), hsl() and
- * hsla() from 1.1.100; before, it dropped them.  Every w:color is ST_HexColor.
+ * hsla() from 1.1.100; before, it dropped them.  It parses #rrggbbaa and #rgba from 1.2.0
+ * (CR-010).  Every w:color is ST_HexColor.
  */
 public class ColorAlphaTest {
 
@@ -73,6 +74,31 @@ public class ColorAlphaTest {
 		Assert.assertTrue(xml, xml.contains("<w:color w:val=\"e48080\"/>"));
 		Assert.assertTrue(xml, xml.contains("w:fill=\"ffff99\""));
 		Assert.assertTrue(xml, xml.contains("w:fill=\"ff8080\""));
+	}
+
+	/**
+	 * #rrggbbaa and #rgba are blended as rgba() is: #ff000080 is rgba(255,0,0,128/255).
+	 * openhtmltopdf 1.1.x took them as no colour.
+	 */
+	@Test
+	public void hexWithAlpha() throws Exception {
+		String xml = convert(
+				"<p><span style=\"color: #ff000080\">TEXT</span> <span style=\"color: #f008\">SHORT</span>"
+				+ " <span style=\"color: #00000000\">INVISIBLE</span></p>"
+				+ "<p style=\"background-color: #0000ff80\">PARAGRAPH</p>"
+				+ "<table style=\"border-collapse: collapse\"><tr>"
+				+ "<td style=\"background-color: #ff000040; border: 1px solid #0000ff80\">CELL</td>"
+				+ "<td style=\"background-color: #00ff0000\">CLEAR</td>"
+				+ "</tr></table>").toLowerCase();
+		Assert.assertTrue(xml, xml.contains(">invisible<") && xml.contains(">clear<"));
+		Assert.assertTrue(xml, xml.contains("<w:color w:val=\"ff7f7f\"/>"));
+		Assert.assertTrue(xml, xml.contains("<w:color w:val=\"ff7777\"/>"));
+		Assert.assertTrue(xml, xml.contains("w:fill=\"7f7fff\""));
+		Assert.assertTrue(xml, xml.contains("w:fill=\"ffbfbf\""));
+		Assert.assertTrue(xml, xml.contains("w:color=\"7f7fff\""));
+		Assert.assertEquals(xml, 2, count(xml, "<w:shd "));
+		int invisible = xml.indexOf(">invisible<");
+		Assert.assertFalse(xml, xml.substring(xml.lastIndexOf("<w:r>", invisible), invisible).contains("<w:color"));
 	}
 
 	@Test
@@ -126,6 +152,12 @@ public class ColorAlphaTest {
 	private static String convert(String body) throws Exception {
 		return marshal(new XHTMLImporterImpl(WordprocessingMLPackage.createPackage()).convert(
 				"<html xmlns=\"http://www.w3.org/1999/xhtml\"><body>" + body + "</body></html>", null));
+	}
+
+	private static int count(String s, String sub) {
+		int n = 0;
+		for (int i = s.indexOf(sub); i >= 0; i = s.indexOf(sub, i + 1)) n++;
+		return n;
 	}
 
 	private static String marshal(List<Object> content) {

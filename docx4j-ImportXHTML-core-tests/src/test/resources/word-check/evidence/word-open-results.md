@@ -101,7 +101,8 @@ Recorded in CR-009 §4, phase 0.
   `627c69481dfe3e47dcd726f3c493fb80276d242b4f19594ae649121fc26197e4`, with a `README.txt`, first
   put on the share in `__tmp/xhtml-cr010/round1/`.
   - Built by `BorderSpacingProbeBuilder` (this module's test tree, uncommitted then) on
-    openhtmltopdf 1.2.9, at ee86ca3.
+    openhtmltopdf 1.2.9, at ee86ca3. It was committed in 5c5b643, and deleted with CR-010 phase 3,
+    whose grid it couldn't build round 1 from.
   - Each case's "a" has 1.1.103's widths, as measured, and "b" 1.2.9's. "c" is "b" with each
     `w:gridCol`, and each `w:tcW` in dxa, less one border-spacing.
   - The html holds the same tables, for Word's own HTML import.

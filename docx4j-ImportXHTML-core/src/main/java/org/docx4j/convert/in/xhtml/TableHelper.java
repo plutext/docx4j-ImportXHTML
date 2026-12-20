@@ -265,13 +265,25 @@ public class TableHelper {
     	
     	log.debug("setupTblGrid " + cssTable.numEffCols() + "  " + colPos.length);
     	
-    	for (int i=1; i<=cssTable.numEffCols(); i++) {
+    	// In the separate-borders model, a column's step is the gap before its cell, one
+    	// border-spacing, and the cell; the gap after the last cell is in no step.  Word takes
+    	// w:tcW as the cell (setupTcPr) and draws the gaps outside it, and its grid's lines run
+    	// through the middle of each gap, so the first and last columns take the gaps at the
+    	// table's edges (CR-010 §2.6, as Word's re-save writes w:gridCol).  So each column is its
+    	// step, and the first and last half a border-spacing more: the grid spans the table.
+    	float spacing = borderSpacing(cssTable);
+    	int first = Math.round(spacing / 2); // as w:tblCellSpacing
+    	int last = Math.round(spacing) - first;
+    	int n = cssTable.numEffCols();
+    	
+    	for (int i=1; i<=n; i++) {
     		
     		TblGridCol tblGridCol = Context.getWmlObjectFactory().createTblGridCol();
     		tblGrid.getGridCol().add(tblGridCol);
     		
     		log.debug("colpos=" + colPos[i]);
-    		tblGridCol.setW( WordRange.GRID_COL.clamp(columnWidth(colPos, i), "a column's width") );
+    		int width = columnWidth(colPos, i) + (i==1 ? first : 0) + (i==n ? last : 0);
+    		tblGridCol.setW( WordRange.GRID_COL.clamp(width, "a column's width") );
     		
     	}
     	
@@ -330,9 +342,21 @@ public class TableHelper {
     /**
      * @return column col's width (from 1), in twips.  openhtmltopdf's column positions are in dots;
      * each is converted before they're subtracted, so the columns add up to the table (CR-008).
+     * In the separate-borders model, this is the column's step: its cell plus one border-spacing.
      */
     private int columnWidth(int[] colPos, int col) throws CyclicStylesException {
     	return Math.round(importer.layoutDotsToTwip(colPos[col])) - Math.round(importer.layoutDotsToTwip(colPos[col-1]));
+    }
+
+    /**
+     * @return the table's horizontal border-spacing, in twips: 0 in the collapsing-borders model.
+     * openhtmltopdf steps each column by its cell plus this (TableBox).
+     */
+    private float borderSpacing(TableBox cssTable) throws CyclicStylesException {
+    	if (cssTable.getStyle().isCollapseBorders()) {
+    		return 0;
+    	}
+    	return importer.layoutDotsToTwip(cssTable.getStyle().getBorderHSpacing(importer.getRenderer().getLayoutContext()));
     }
 
     protected void setupTrPr(com.openhtmltopdf.newtable.TableRowBox trBox, Tr tr, boolean isTblHeader ) throws CyclicStylesException {
@@ -420,9 +444,11 @@ public class TableHelper {
 			tcPr.setVMerge(vm);            
         }
         // eg <w:tcW w:w="2268" w:type="dxa"/>
+        // The cell: its column's step less one border-spacing, which Word draws outside it (CR-010)
         try {
+    		int cell = columnWidth(tableProperties.getColumnPos(), effCol+1) - Math.round(borderSpacing(tcb.getTable()));
     		TblWidth tblW = Context.getWmlObjectFactory().createTblWidth();
-    		tblW.setW(WordRange.TC_W.clamp(columnWidth(tableProperties.getColumnPos(), effCol+1), "a column's width" ));
+    		tblW.setW(WordRange.TC_W.clamp(Math.max(0, cell), "a column's width" ));
     		tblW.setType(TblWidth.TYPE_DXA);
     		tcPr.setTcW(tblW);    	                    
         } catch (java.lang.ArrayIndexOutOfBoundsException aioob) {

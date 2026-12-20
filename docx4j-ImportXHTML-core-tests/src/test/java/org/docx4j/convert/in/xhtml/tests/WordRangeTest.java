@@ -138,11 +138,14 @@ public class WordRangeTest {
 		Assert.assertTrue(c.xml, c.xml.contains("<w:tcW w:w=\"32767\" w:type=\"dxa\"/>"));
 		Assert.assertTrue(c.xml, c.xml.contains("<w:gridCol w:w=\"32767\"/>"));
 		assertWarned(c, "w:tcMar/@w:w 60000 (from padding-left on a cell)", "0..32767", 32767);
-		assertWarned(c, "w:tcW/@w:w 120150 (from a column's width)", "0..32767", 32767);
+		// the cell: its column less the default border-spacing, 2px (CR-010)
+		assertWarned(c, "w:tcW/@w:w 120120 (from a column's width)", "0..32767", 32767);
 
-		// Word leaves the spacing twice, so the code halves it: 4000pt is 80000 twips
+		// Word leaves the spacing twice, so the code halves it: 4000pt is 80000 twips.  The cell
+		// keeps its width, since it's the column less the spacing (CR-010).
 		c = convert("table{border-collapse:separate;border-spacing:4000pt}", "<table><tr><td>x</td></tr></table>");
 		Assert.assertTrue(c.xml, c.xml.contains("<w:tblCellSpacing w:w=\"32767\" w:type=\"dxa\"/>"));
+		Assert.assertFalse(c.xml, c.xml.contains("<w:tcW w:w=\"32767\""));
 		assertWarned(c, "w:tblCellSpacing/@w:w 40000 (from border-spacing)", "0..32767", 32767);
 	}
 

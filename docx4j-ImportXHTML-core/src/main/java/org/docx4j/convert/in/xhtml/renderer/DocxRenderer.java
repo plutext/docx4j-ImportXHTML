@@ -260,7 +260,14 @@ public class DocxRenderer {
 	public void layout() {
 		LayoutContext c = newLayoutContext();
 		BlockBox root = BoxBuilder.createRootBox(c, _doc);
-		root.setContainingBlock(new ViewportBox(getInitialExtents(c)));
+		Rectangle extents = getInitialExtents(c);
+		try {
+			// what vw, vh, vmin and vmax are of, as openhtmltopdf's PDF renderer sets it (CR-010)
+			_sharedContext.getCss().setViewport(extents);
+		} catch (NoSuchMethodError e) {
+			// openhtmltopdf before 1.2, which has no viewport units
+		}
+		root.setContainingBlock(new ViewportBox(extents));
 		root.layout(c);
 
 //        Dimension dim = root.getLayer().getPaintingDimension(c);

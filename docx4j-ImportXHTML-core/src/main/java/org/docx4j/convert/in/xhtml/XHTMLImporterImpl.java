@@ -1317,8 +1317,8 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	
 	            } else if (val instanceof LengthValue) {
 
-	    			PropertyValue val2 = new PropertyValue(getLengthPrimitiveType(val) , val.asFloat(), val.asString()); 
-	            	cssMap.put(name.toString(), val2 );
+	    			PropertyValue val2 = lengthForDocx4j(name, (LengthValue)val, cs); 
+	            	if (val2!=null) cssMap.put(name.toString(), val2 );
 	            	
 	            } else if (val instanceof NumberValue) {
 	            	
@@ -1401,6 +1401,21 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     	}
     }
     
+
+    /**
+     * A length as docx4j's properties take it.  The lengths openhtmltopdf 1.2 reads and docx4j
+     * doesn't, calc(), min(), max() and clamp(), and ch, vw, vh, vmin and vmax, are resolved to
+     * points (CssLengths, CR-010); any other is handed on as it is.
+     * 
+     * @return null where such a length can't be resolved, so the property is left out
+     */
+    PropertyValue lengthForDocx4j(CSSName name, LengthValue val, CalculatedStyle style) {
+    	short type = val.getLengthPrimitiveType();
+    	if (CssLengths.isOne(type)) {
+    		return CssLengths.resolve(name, val, style, this);
+    	}
+    	return new PropertyValue(type, val.asFloat(), val.asString());
+    }
 
     public static short getLengthPrimitiveType(FSDerivedValue val) {
     	
@@ -3343,8 +3358,8 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 				&& bb.getStyle().valueByName(CSSName.PADDING_LEFT) instanceof LengthValue) {
 				
 			LengthValue padding = (LengthValue)bb.getStyle().valueByName(CSSName.PADDING_LEFT);
-			PropertyValue val = new PropertyValue(getLengthPrimitiveType(padding) , padding.asFloat(), padding.asString()); 
-			paddingI +=Indent.getTwip(new DomCssValueAdaptor( val));
+			PropertyValue val = lengthForDocx4j(CSSName.PADDING_LEFT, padding, bb.getStyle()); 
+			if (val!=null) paddingI +=Indent.getTwip(new DomCssValueAdaptor( val));
 			
 			
 		}
@@ -3356,8 +3371,8 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 			// margin-left: auto is an IdentValue
 			
 			LengthValue margin = (LengthValue)bb.getStyle().valueByName(CSSName.MARGIN_LEFT);
-			PropertyValue val = new PropertyValue(getLengthPrimitiveType(margin) , margin.asFloat(), margin.asString()); 
-			paddingI +=Indent.getTwip(new DomCssValueAdaptor(val));
+			PropertyValue val = lengthForDocx4j(CSSName.MARGIN_LEFT, margin, bb.getStyle()); 
+			if (val!=null) paddingI +=Indent.getTwip(new DomCssValueAdaptor(val));
 		}
 //		log.debug("+margin-left: " + totalPadding);
 		

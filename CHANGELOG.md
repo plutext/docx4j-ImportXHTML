@@ -1,13 +1,55 @@
 CHANGELOG
 =========
 
-Version 17.3.9
+Version 17.3.9  (uses openhtmltopdf 1.2.9)
 ===============
 
 Not yet released.
 
 Changes in Version 17.3.9
 --------------------------
+
+- openhtmltopdf, which lays out the HTML before it is converted, is now 1.2.9, up from 1.1.103
+  (CR-010).  Its 1.2.0 caught up with much of today's CSS:
+  - A `<style>` element in the body now applies, to the whole document, as in a browser.  Before,
+    it was laid out as text, so its CSS came out as a paragraph of the docx.
+  - `#rrggbbaa` and `#rgba` colours are read, and blended over white as `rgba()` is (17.3.5).
+    Before, they gave no colour.
+  - The selectors `:is()`, `:where()`, `:has()` and `~` match.
+  - Logical properties, such as `margin-inline-start` and `border-inline-start`, are applied.
+  - `color-mix()` gives its colour.
+  - `white-space: break-spaces` keeps the spaces.
+  - Lengths can be given in `calc()`, `min()`, `max()` and `clamp()`, and in the `ch`, `vw`,
+    `vh`, `vmin` and `vmax` units.  With 1.1.103, such a declaration was dropped.
+
+  A table with a set width and `border-spacing` (one that isn't `border-collapse: collapse`) now
+  keeps the spacing inside its width, as CSS does (openhtmltopdf 1.1.124), so its columns are
+  narrower.  See the next item for what Word draws.
+
+- Tables whose borders aren't collapsed are as wide in Word as the CSS says (CR-010).  Word draws
+  each cell as wide as its w:tcW, and leaves `border-spacing` between cells and at the table's
+  edges, outside them.  The importer wrote each column's w:tcW and w:gridCol with one
+  border-spacing in, so Word drew each column one border-spacing too wide.  Each w:tcW is now the
+  cell, and each w:gridCol is what Word writes for that cell when it saves the docx: the cell and
+  one border-spacing, the first and last column one and a half.  A 5in table of three columns
+  with `border-spacing: 10pt` was 5.97in wide in Word; Word now draws it 4.99in (5.41in with
+  openhtmltopdf 1.2.9 alone).  This goes for every table that isn't `border-collapse: collapse`,
+  which has openhtmltopdf's default `border-spacing` of 2px if it sets none: each of its cells is
+  now 1.5pt narrower.  w:tblCellSpacing is unchanged.
+
+- The lengths openhtmltopdf 1.2 reads and docx4j's properties don't, those in `calc()`, `min()`,
+  `max()` and `clamp()` and in `ch`, `vw`, `vh`, `vmin` and `vmax`, are resolved by the importer
+  to points (CR-010).  Otherwise, a `font-size`, `margin`, `padding-left`, `line-height` or
+  `letter-spacing` in one of them would be lost, and docx4j would log an ERROR ("No support for
+  unit 32").  A length comes out the same in `calc()` as outside it: `em` and `%` are taken as
+  docx4j takes them, so in a `font-size` they are of the docx's default text size, and elsewhere
+  1em is 16px.  So `font-size: calc(1em + 2pt)` is 13pt in a docx whose default is 11pt.
+  - A `%` in `calc()` is left out, except in a `font-size`, since its base, the containing
+    block's width, isn't known there: the paragraph takes its style's value.
+  - `vw`, `vmin` and `vmax` are of the width the HTML is laid out at (17.3.5): the docx's text
+    width, or setTextWidth's, plus the body's margins.  `vh` is of openhtmltopdf's own first
+    page, A4 less its 0.5in margins.
+  - `ch` is the width of "0" in the font openhtmltopdf lays the text out in.
 
 - Two tables with nothing between them (`<table>...</table><table>...</table>`, or each in its own
   div) came out as two w:tbl elements with nothing between them, too.  Word reads a table followed
