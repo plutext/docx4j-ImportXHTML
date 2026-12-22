@@ -2,8 +2,8 @@
 
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
-docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Phase 1 next.
-Proposed the same day (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
+ee3f0d4. Phase 1 next. Proposed the same day (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
