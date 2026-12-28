@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4). Phase 2 next. Proposed the same day (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
@@ -213,7 +213,7 @@ one change.
   (d517fc0d3) gave `createPackage()` Word 365's styles, whose default size is 12pt, not 11pt.
   `CalcLengthsTest` states its own default size, so it passes on both.
   `DocumentDefaultsTest.statedSize` fails there, with this phase or without: it takes
-  `createPackage()`'s default to be 11pt.
+  `createPackage()`'s default to be 11pt. Fixed separately in ca378a7: it states its own, 13pt.
 - **The suite's converts.** Of the tests that aren't new, only one convert differs from HEAD's,
   and only in its random `w:sdt` ids.
 - **Tests:** `CalcLengthsTest` has `percentOfTheContainingBlock` in place of
