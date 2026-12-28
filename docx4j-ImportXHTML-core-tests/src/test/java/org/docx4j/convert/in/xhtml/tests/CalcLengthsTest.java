@@ -27,6 +27,7 @@
  */
 package org.docx4j.convert.in.xhtml.tests;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,15 +44,19 @@ import org.junit.Test;
  * them, so the cascade fell back to the next value; on 1.2 they reached docx4j, which logged an
  * ERROR and wrote nothing.  The importer now resolves them to points.
  *
- * <p>A length comes out the same in calc() as outside it (D4): em, ex, rem and % as docx4j takes
- * them, so for font-size, of the docx's medium (11pt in a docx docx4j creates), and for other
- * properties, 1em as 16px.  A % in calc() for a property other than font-size is left out (D6).
- * The viewport, which vw and the like are of, is the width the HTML is laid out at.</p>
+ * <p>A length comes out the same in calc() as outside it (D4), as docx4j's CssLength reads it
+ * (CR-011): em and ex, for font-size, of the docx's default size (11pt here, DEFAULT_SIZE),
+ * and for other properties, 1em as 12pt; rem of the docx's default size in every property.  A %
+ * margin or padding, in calc() or not, is of the containing block's width, and a line-height's % is
+ * a multiple.  The viewport, which vw and the like are of, is the width the HTML is laid out at.</p>
  */
 public class CalcLengthsTest {
 
 	/** 5in, with no body margin: the viewport */
 	private static final int TEXT_WIDTH = 7200;
+
+	/** The docx's default size, 11pt, in half-points: stated, since createPackage()'s has changed (docx4j CR-103) */
+	private static final int DEFAULT_SIZE = 22;
 
 	@Test
 	public void fontSize() throws Exception {
@@ -94,7 +99,7 @@ public class CalcLengthsTest {
 		assertSame("margin-left", "calc(2em + 0pt)", "2em");
 		assertSame("margin-top", "calc(6pt + 6pt)", "12pt");
 		assertSame("margin-bottom", "max(6pt, 12pt)", "12pt");
-		assertSame("line-height", "calc(12pt + 6pt)", "0.25in"); // docx4j's LineSpacing doesn't read pt
+		assertSame("line-height", "calc(12pt + 6pt)", "18pt");
 		assertSame("letter-spacing", "calc(1pt + 1pt)", "2pt");
 		Assert.assertTrue(p("margin-left: calc(0.5in + 18pt)"), p("margin-left: calc(0.5in + 18pt)").contains("<w:ind w:left=\"1080\"/>"));
 		Assert.assertTrue(p("margin-top: calc(6pt + 6pt)"), p("margin-top: calc(6pt + 6pt)").contains("w:before=\"240\""));
@@ -114,17 +119,90 @@ public class CalcLengthsTest {
 		Assert.assertTrue(p("margin-left: 4ch"), p("margin-left: 4ch").matches(".*<w:ind w:left=\"[1-9][0-9]*\"/>.*"));
 	}
 
-	/**
-	 * Its base is the containing block's width, which isn't known where docx4j reads it (D6).
-	 * The property is left out, so the paragraph takes its style's: openhtmltopdf 1.1's parser
-	 * dropped the declaration instead, so a p's margin-top was the default stylesheet's 1em.
-	 */
+	/** A margin or padding's % is of the containing block's width (CR-011 D3; left out in 17.3.9) */
 	@Test
-	public void percentInCalcLeftOut() throws Exception {
-		assertSame("margin-left", "calc(10% + 1pt)", "0");
-		String xml = p("margin-top: calc(10% + 1pt)");
-		Assert.assertTrue(xml, xml.contains("<w:spacing w:after=\"269\"/>"));
+	public void percentOfTheContainingBlock() throws Exception {
+		// at 5in
+		assertContains("<w:ind w:left=\"720\"/>", p("margin-left: 10%"));
+		assertContains("<w:ind w:left=\"740\"/>", p("margin-left: calc(10% + 1pt)"));
+		assertContains("<w:ind w:left=\"720\"/>", p("padding-left: 10%"));
+		assertContains("w:before=\"720\"", p("margin-top: 10%"));
+		assertContains("w:before=\"740\"", p("margin-top: calc(10% + 1pt)"));
+		assertContains("w:after=\"360\"", p("margin-bottom: 5%"));
+		assertSame("margin-left", "-10%", "-36pt");
+		assertSame("margin-left", "0%", "0");
+		assertSame("margin-left", "min(10%, 1in)", "10%");
+		// in a 3in cell
+		assertContains("<w:ind w:left=\"432\"/>", in3inCell("margin-left: 10%"));
+		assertContains("<w:ind w:left=\"452\"/>", in3inCell("margin-left: calc(10% + 1pt)"));
+		assertContains("w:before=\"432\"", in3inCell("margin-top: 10%"));
+		assertContains("w:before=\"452\"", in3inCell("margin-top: calc(10% + 1pt)"));
+		// for font-size, it's of the docx's default size
 		Assert.assertEquals("29", sz(p("font-size: calc(150% - 2pt)")));
+	}
+
+	/** Of the block the div, list or item is in, where the paragraph's indent adds it up */
+	@Test
+	public void percentIndents() throws Exception {
+		assertContains("<w:ind w:left=\"720\"/>", convert("<div style=\"margin-left: 10%\"><p>t</p></div>"));
+		assertContains("<w:ind w:left=\"720\"/>", convert("<div style=\"padding-left: 10%\"><p>t</p></div>"));
+		assertContains("<w:ind w:left=\"740\"/>", convert("<div style=\"padding-left: calc(10% + 1pt)\"><p>t</p></div>"));
+		// 20% of 5in, then 10% of the 4in left
+		assertContains("<w:ind w:left=\"2016\"/>", convert("<div style=\"margin-left: 20%\"><p style=\"margin-left: 10%\">t</p></div>"));
+
+		for (String[] pair : new String[][] {
+				{"margin-left: 10%", "margin-left: 36pt"},
+				{"margin-left: calc(10% + 1pt)", "margin-left: 37pt"},
+				{"padding-left: 10%", "padding-left: 36pt"},
+				{"padding-left: calc(10% + 1pt)", "padding-left: 37pt"}}) {
+			for (String list : new String[] {"ul", "ol"}) {
+				Assert.assertEquals(list + " " + pair[0],
+						convert("<" + list + " style=\"" + pair[1] + "\"><li>t</li></" + list + ">"),
+						convert("<" + list + " style=\"" + pair[0] + "\"><li>t</li></" + list + ">"));
+				// the item's containing block is the list, 6in - 1in wide here
+				String open = "<div style=\"width: 6in\"><" + list + " style=\"margin: 0; padding-left: 1in\"><li style=\"";
+				String close = "\">t</li></" + list + "></div>";
+				Assert.assertEquals(list + " li " + pair[0], convert(open + pair[1] + close), convert(open + pair[0] + close));
+			}
+		}
+		Assert.assertNotEquals(convert("<ul><li>t</li></ul>"), convert("<ul style=\"margin-left: 10%\"><li>t</li></ul>"));
+	}
+
+	/** rem is the docx's default size in every property, as docx4j reads it outside calc() (CR-011 D1) */
+	@Test
+	public void rem() throws Exception {
+		assertSame("margin-left", "calc(2rem + 0pt)", "2rem");
+		assertSame("margin-top", "calc(1rem + 1rem)", "2rem");
+		assertSame("line-height", "calc(1.5rem)", "1.5rem");
+		assertSame("font-size", "calc(1.5rem + 0pt)", "1.5rem");
+		assertContains("<w:ind w:left=\"440\"/>", p("margin-left: calc(2rem + 0pt)")); // 11pt
+		assertContains("w:line=\"330\" w:lineRule=\"atLeast\"", p("line-height: calc(1.5rem)"));
+		Assert.assertEquals("33", sz(p("font-size: calc(1.5rem + 0pt)")));
+		// while 1em is 12pt, outside font-size
+		assertContains("<w:ind w:left=\"480\"/>", p("margin-left: calc(2em + 0pt)"));
+		assertContains("<w:ind w:left=\"240\"/>", p("margin-left: calc(2ex + 0pt)"));
+	}
+
+	/** So it follows a docx whose default size isn't 11pt */
+	@Test
+	public void remOfAnotherDefaultSize() throws Exception {
+		for (String value : new String[] {"2rem", "calc(2rem + 0pt)"}) {
+			String xml = convert(docx(28), "<p style=\"margin-left: " + value + "\">t</p>");
+			assertContains("<w:ind w:left=\"560\"/>", xml); // 14pt
+		}
+	}
+
+	/** A % and numbers alone are a multiple, as a plain % is; with a length, a length (CR-011 D2) */
+	@Test
+	public void lineHeightPercent() throws Exception {
+		assertSame("line-height", "calc(150%)", "150%");
+		assertSame("line-height", "calc(100% * 1.5)", "150%");
+		assertSame("line-height", "calc(100% + 50%)", "150%");
+		assertSame("line-height", "clamp(100%, 200%, 150%)", "150%");
+		assertSame("line-height", "calc(3 / 2)", "1.5");
+		assertContains("w:line=\"360\" w:lineRule=\"auto\"", p("line-height: calc(150%)"));
+		assertContains("w:line=\"360\" w:lineRule=\"atLeast\"", p("line-height: calc(100% + 6pt)"));
+		assertContains("w:line=\"360\" w:lineRule=\"atLeast\"", p("line-height: max(18pt, 100%)"));
 	}
 
 	/** In a block around the paragraph, and in a list, whose indent ListHelper adds up */
@@ -162,6 +240,15 @@ public class CalcLengthsTest {
 		Assert.assertTrue(xml, xml.contains("<w:left w:w=\"240\" w:type=\"dxa\"/>"));
 	}
 
+	private static void assertContains(String expected, String xml) {
+		Assert.assertTrue(expected + " in " + xml, xml.contains(expected));
+	}
+
+	private static String in3inCell(String style) throws Exception {
+		return convert("<table style=\"border-collapse: collapse\"><tr><td style=\"width: 3in; padding: 0\">"
+				+ "<p style=\"" + style + "\">t</p></td></tr></table>");
+	}
+
 	private static void assertSame(String property, String value, String plain) throws Exception {
 		Assert.assertEquals(property + ": " + value, p(property + ": " + plain), p(property + ": " + value));
 	}
@@ -177,7 +264,18 @@ public class CalcLengthsTest {
 
 	/** The content, and the numbering part, which has a list's indents */
 	private static String convert(String body) throws Exception {
+		return convert(docx(DEFAULT_SIZE), body);
+	}
+
+	/** A docx whose default size is this many half-points */
+	private static WordprocessingMLPackage docx(int defaultSize) throws Exception {
 		WordprocessingMLPackage pkg = WordprocessingMLPackage.createPackage();
+		pkg.getMainDocumentPart().getStyleDefinitionsPart().getJaxbElement().getDocDefaults()
+				.getRPrDefault().getRPr().getSz().setVal(BigInteger.valueOf(defaultSize));
+		return pkg;
+	}
+
+	private static String convert(WordprocessingMLPackage pkg, String body) throws Exception {
 		XHTMLImporterImpl importer = new XHTMLImporterImpl(pkg);
 		importer.setTextWidth(TEXT_WIDTH);
 		List<Object> content = importer.convert("<html xmlns=\"http://www.w3.org/1999/xhtml\">"

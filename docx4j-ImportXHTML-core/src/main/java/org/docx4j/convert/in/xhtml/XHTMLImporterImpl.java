@@ -1242,6 +1242,14 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     }
 
     public Map<String, PropertyValue> getCascadedProperties(CalculatedStyle cs) {
+    	return getCascadedProperties(cs, null);
+    }
+
+    /**
+     * @param box the box whose style cs is, for a % margin or padding, which is of its containing
+     * block's width (CR-011); if null, such a property is left out
+     */
+    Map<String, PropertyValue> getCascadedProperties(CalculatedStyle cs, Box box) {
     	
     	// Similar to renderer.getLayoutContext().getSharedContext().getCss().getCascadedPropertiesMap(e)?
     	
@@ -1317,7 +1325,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 	
 	            } else if (val instanceof LengthValue) {
 
-	    			PropertyValue val2 = lengthForDocx4j(name, (LengthValue)val, cs); 
+	    			PropertyValue val2 = lengthForDocx4j(name, (LengthValue)val, cs, box); 
 	            	if (val2!=null) cssMap.put(name.toString(), val2 );
 	            	
 	            } else if (val instanceof NumberValue) {
@@ -1405,16 +1413,39 @@ public class XHTMLImporterImpl implements XHTMLImporter {
     /**
      * A length as docx4j's properties take it.  The lengths openhtmltopdf 1.2 reads and docx4j
      * doesn't, calc(), min(), max() and clamp(), and ch, vw, vh, vmin and vmax, are resolved to
-     * points (CssLengths, CR-010); any other is handed on as it is.
+     * points (CssLengths, CR-010), as is a % margin or padding (CR-011); any other is handed on as
+     * it is.
      * 
+     * @param box the box whose style it is, for a % margin or padding, which is of its containing
+     * block's width; may be null
      * @return null where such a length can't be resolved, so the property is left out
      */
-    PropertyValue lengthForDocx4j(CSSName name, LengthValue val, CalculatedStyle style) {
+    PropertyValue lengthForDocx4j(CSSName name, LengthValue val, CalculatedStyle style, Box box) {
     	short type = val.getLengthPrimitiveType();
     	if (CssLengths.isOne(type)) {
-    		return CssLengths.resolve(name, val, style, this);
+    		return CssLengths.resolve(name, val, style, this, 
+    				CssLengths.isOfContainingBlock(name) ? containingBlockWidth(box) : Float.NaN);
+    	}
+    	if (type==CSSPrimitiveValue.CSS_PERCENTAGE && CssLengths.isOfContainingBlock(name)) {
+    		// here, not in CssLengths.resolve, which needs openhtmltopdf 1.2
+    		float pt = val.asFloat() / 100 * containingBlockWidth(box);
+    		return Float.isNaN(pt) ? null : new PropertyValue(CSSPrimitiveValue.CSS_PT, pt, pt + "pt");
     	}
     	return new PropertyValue(type, val.asFloat(), val.asString());
+    }
+
+    /**
+     * @return the width of the box's containing block, in points, as openhtmltopdf laid it out; 
+     * NaN if it isn't known
+     */
+    private float containingBlockWidth(Box box) {
+    	if (box==null || box.getContainingBlock()==null) return Float.NaN;
+    	try {
+    		return layoutDotsToTwip(box.getContainingBlockWidth()) / 20;
+    	} catch (CyclicStylesException e) {
+    		log.debug("containing block's width: {}", e.toString());
+    		return Float.NaN;
+    	}
     }
 
     public static short getLengthPrimitiveType(FSDerivedValue val) {
@@ -1585,7 +1616,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
         if (e!=null) {
             
         	//Map cssMap = styleReference.getCascadedPropertiesMap(e);
-            Map<String, PropertyValue> cssMap = getCascadedProperties(box.getStyle());
+            Map<String, PropertyValue> cssMap = getCascadedProperties(box.getStyle(), box);
 			List<String> tableElements = Arrays.asList("table","table-row","table-cell");
 			String display = box.getStyle().getStringProperty(CSSName.DISPLAY);
         	
@@ -3356,7 +3387,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 				&& bb.getStyle().valueByName(CSSName.PADDING_LEFT) instanceof LengthValue) {
 				
 			LengthValue padding = (LengthValue)bb.getStyle().valueByName(CSSName.PADDING_LEFT);
-			PropertyValue val = lengthForDocx4j(CSSName.PADDING_LEFT, padding, bb.getStyle()); 
+			PropertyValue val = lengthForDocx4j(CSSName.PADDING_LEFT, padding, bb.getStyle(), bb); 
 			if (val!=null) paddingI +=Indent.getTwip(new DomCssValueAdaptor( val));
 			
 			
@@ -3369,7 +3400,7 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 			// margin-left: auto is an IdentValue
 			
 			LengthValue margin = (LengthValue)bb.getStyle().valueByName(CSSName.MARGIN_LEFT);
-			PropertyValue val = lengthForDocx4j(CSSName.MARGIN_LEFT, margin, bb.getStyle()); 
+			PropertyValue val = lengthForDocx4j(CSSName.MARGIN_LEFT, margin, bb.getStyle(), bb); 
 			if (val!=null) paddingI +=Indent.getTwip(new DomCssValueAdaptor(val));
 		}
 //		log.debug("+margin-left: " + totalPadding);

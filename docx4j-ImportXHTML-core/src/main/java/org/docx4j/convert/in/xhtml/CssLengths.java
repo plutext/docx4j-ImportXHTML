@@ -27,7 +27,7 @@
  */
 package org.docx4j.convert.in.xhtml;
 
-import org.docx4j.model.properties.run.FontSize;
+import org.docx4j.model.properties.CssLength;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,22 +45,23 @@ import com.openhtmltopdf.layout.LayoutContext;
  * codes 27 to 32, past the W3C's, and a calc() length has no number at all, so docx4j would log
  * an error and write nothing.  This resolves each to points, which docx4j reads.
  *
- * <p>em, ex, rem and % are taken as docx4j takes them outside calc() (CR-010 D4), so a length
- * comes out the same in calc() as outside it: for font-size, of the docx's medium (docx4j's
- * FontSize); for other properties, 1em as 16px.  ch and the viewport units are as openhtmltopdf
- * lays them out.  A % in calc() for a property other than font-size has the containing block's
- * width as its base, which isn't known here, so it's left out (D6), as openhtmltopdf 1.1's parser
- * left out the whole declaration.</p>
+ * <p>Each unit is read as docx4j's {@link CssLength} reads it outside calc() (CR-010 D4, CR-011
+ * D7), so a length comes out the same in calc() as outside it: the absolute units exactly, px by
+ * docx4j.DPI; 1em a fixed 12pt and 1ex 6pt, except in font-size, where em, ex and % are of the
+ * docx's default size; rem of that size in every property.  ch and the viewport units are as
+ * openhtmltopdf lays them out.</p>
  *
- * <p>Loaded only for a unit code from 27 to 32, which an openhtmltopdf before 1.2 never gives;
- * those codes are compile-time constants.  So the importer still runs on 1.1.x.</p>
+ * <p>A % margin or padding is of the containing block's width, which the caller gives; without it,
+ * the property is left out.  A line-height of % and numbers alone stays a %, which docx4j writes as
+ * a multiple; with a length in it too, it's a length, and its % is of 1em (CR-011).</p>
+ *
+ * <p>openhtmltopdf 1.2's own classes and methods are used only for a unit code from 27 to 32, which
+ * an openhtmltopdf before 1.2 never gives; those codes are compile-time constants.  So the importer
+ * still runs on 1.1.x.</p>
  */
 class CssLengths {
 
 	private static final Logger log = LoggerFactory.getLogger(CssLengths.class);
-
-	/** 1em, outside font-size, as docx4j's Indent, SpaceBefore and LineSpacing take it: 16px */
-	private static final float EM_POINTS = 12f;
 
 	private CssLengths() {
 	}
@@ -73,63 +74,88 @@ class CssLengths {
 	}
 
 	/**
-	 * @return the length in points, or in inches for line-height, since docx4j's LineSpacing
-	 * doesn't read points; or null, where it can't be resolved here: a percentage in calc() for a
-	 * property other than font-size, or an expression that doesn't evaluate.
+	 * @return whether the property's % is of the containing block's width: a margin or padding
 	 */
-	static PropertyValue resolve(CSSName name, LengthValue val, CalculatedStyle style, XHTMLImporterImpl importer) {
-		boolean fontSize = name == CSSName.FONT_SIZE;
+	static boolean isOfContainingBlock(CSSName name) {
+		return name == CSSName.MARGIN_TOP || name == CSSName.MARGIN_RIGHT
+				|| name == CSSName.MARGIN_BOTTOM || name == CSSName.MARGIN_LEFT
+				|| name == CSSName.PADDING_TOP || name == CSSName.PADDING_RIGHT
+				|| name == CSSName.PADDING_BOTTOM || name == CSSName.PADDING_LEFT;
+	}
+
+	/**
+	 * @param blockWidth the containing block's width in points, for a margin or padding; NaN if
+	 * it isn't known
+	 * @return the length in points; a line-height of % and numbers alone as a %; or null, where it
+	 * can't be resolved here: a % whose base isn't known, or an expression that doesn't evaluate.
+	 */
+	static PropertyValue resolve(CSSName name, LengthValue val, CalculatedStyle style, XHTMLImporterImpl importer,
+			float blockWidth) {
 		CalcExpression calc = val.getCalc();
-		if (calc != null && calc.hasPercentage() && !fontSize) {
-			log.debug("{}: {} left out: a percentage in calc() is a percentage of the containing block", name, val.asString());
+		float percentBase = isOfContainingBlock(name) ? blockWidth
+				: name == CSSName.FONT_SIZE || name == CSSName.LINE_HEIGHT ? em(name)
+				: Float.NaN; // what 100% is, in points
+		if (calc != null && calc.hasPercentage() && Float.isNaN(percentBase)) {
+			log.debug("{}: {} left out: what its percentage is of isn't known here", name, val.asString());
 			return null;
 		}
 		float pt;
 		try {
+			if (name == CSSName.LINE_HEIGHT && calc != null && calc.hasPercentage()) {
+				// NaN for a length makes the whole expression NaN, min() and max() included
+				float percent = calc.evaluate((type, value, text) ->
+						type == CSSPrimitiveValue.CSS_PERCENTAGE ? value : Float.NaN);
+				if (isNumber(percent)) {
+					return new PropertyValue(CSSPrimitiveValue.CSS_PERCENTAGE, percent, percent + "%");
+				}
+			}
 			LayoutContext c = importer.getRenderer().getLayoutContext();
-			CalcExpression.Resolver resolver = (type, value, text) -> points(name, fontSize, type, value, text, style, c);
+			CalcExpression.Resolver resolver = (type, value, text) -> points(name, type, value, text, style, c, percentBase);
 			pt = calc == null ? resolver.resolve(val.getLengthPrimitiveType(), val.asFloat(), val.asString())
 					: calc.evaluate(resolver);
 		} catch (Exception e) {
 			log.debug("{}: {} not resolved: {}", name, val.asString(), e.toString());
 			return null;
 		}
-		if (Float.isNaN(pt) || Float.isInfinite(pt)) {
+		if (!isNumber(pt)) {
 			log.debug("{}: {} not resolved", name, val.asString());
 			return null;
-		}
-		if (name == CSSName.LINE_HEIGHT) {
-			return new PropertyValue(CSSPrimitiveValue.CSS_IN, pt / 72f, (pt / 72f) + "in");
 		}
 		return new PropertyValue(CSSPrimitiveValue.CSS_PT, pt, pt + "pt");
 	}
 
 	/**
-	 * One length, in points: absolute units exactly; em, ex, rem and % as docx4j takes them; ch
-	 * and the viewport units as openhtmltopdf lays them out.
+	 * One length, in points: ch and the viewport units as openhtmltopdf lays them out, any other
+	 * unit as docx4j's CssLength reads it
 	 */
-	private static float points(CSSName name, boolean fontSize, short type, float value, String text,
-			CalculatedStyle style, LayoutContext c) {
-		float em = fontSize ? medium() : EM_POINTS;
+	private static float points(CSSName name, short type, float value, String text,
+			CalculatedStyle style, LayoutContext c, float percentBase) {
+		Double twips = CssLength.absoluteTwips(value, type);
+		if (twips != null) {
+			return (float) (twips / 20);
+		}
 		switch (type) {
-		case CSSPrimitiveValue.CSS_PT: return value;
-		case CSSPrimitiveValue.CSS_PX: return value * 0.75f;
-		case CSSPrimitiveValue.CSS_IN: return value * 72f;
-		case CSSPrimitiveValue.CSS_CM: return value * 72f / 2.54f;
-		case CSSPrimitiveValue.CSS_MM: return value * 72f / 25.4f;
-		case CSSPrimitiveValue.CSS_PC: return value * 12f;
-		case CSSPrimitiveValue.CSS_EMS: return value * em;
-		case CSSPrimitiveValue.CSS_EXS: return value * em / 2;
-		case CSSPrimitiveValue.CSS_REMS: return value * em;
-		case CSSPrimitiveValue.CSS_PERCENTAGE: return value * em / 100; // font-size only (resolve)
+		case CSSPrimitiveValue.CSS_EMS: return value * em(name);
+		case CSSPrimitiveValue.CSS_EXS: return value * em(name) / 2;
+		case CSSPrimitiveValue.CSS_REMS: return value * defaultSize();
+		case CSSPrimitiveValue.CSS_PERCENTAGE: return value / 100 * percentBase;
 		default:
 			float dots = LengthValue.calcFloatProportionalValue(style, name, text, value, type, 0, c);
 			return dots * 72f / c.getSharedContext().getDPI(); // as XHTMLImporterImpl.layoutDotsToTwip
 		}
 	}
 
-	/** The docx's medium, in points: FontSize's, as XHTMLImporterImpl sets it for each convert */
-	private static float medium() {
-		return FontSize.mediumHalfPts.get() == null ? 11f : FontSize.mediumHalfPts.get().floatValue() / 2;
+	/** 1em, in points */
+	private static float em(CSSName name) {
+		return name == CSSName.FONT_SIZE ? defaultSize() : CssLength.EM_TWIPS / 20f;
+	}
+
+	/** The docx's default size, in points: docx4j's, as XHTMLImporterImpl sets it for each convert */
+	private static float defaultSize() {
+		return CssLength.defaultHalfPoints() / 2f;
+	}
+
+	private static boolean isNumber(float f) {
+		return !Float.isNaN(f) && !Float.isInfinite(f);
 	}
 }

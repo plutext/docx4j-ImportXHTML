@@ -46,6 +46,7 @@ import com.openhtmltopdf.css.parser.PropertyValue;
 import com.openhtmltopdf.css.style.derived.LengthValue;
 import com.openhtmltopdf.layout.Styleable;
 import com.openhtmltopdf.render.BlockBox;
+import com.openhtmltopdf.render.Box;
 import org.docx4j.wml.CTLongHexNumber;
 import org.docx4j.wml.Jc;
 import org.docx4j.wml.Lvl;
@@ -350,7 +351,7 @@ public class ListHelper {
 //			log.debug(bb.getElement().getLocalName());
 
 			LengthValue padding = (LengthValue)bb.getStyle().valueByName(CSSName.PADDING_LEFT);
-			PropertyValue val = importer.lengthForDocx4j(CSSName.PADDING_LEFT, padding, bb.getStyle()); 
+			PropertyValue val = importer.lengthForDocx4j(CSSName.PADDING_LEFT, padding, bb.getStyle(), bb); 
 			if (val!=null) totalPadding +=Indent.getTwip(new DomCssValueAdaptor( val));
 
 //			log.debug("+padding-left: " + totalPadding);
@@ -358,7 +359,7 @@ public class ListHelper {
 			Object marginObj = bb.getStyle().valueByName(CSSName.MARGIN_LEFT);
 			if (marginObj instanceof LengthValue) {
 				LengthValue margin = (LengthValue)marginObj;
-				val = importer.lengthForDocx4j(CSSName.MARGIN_LEFT, margin, bb.getStyle()); 
+				val = importer.lengthForDocx4j(CSSName.MARGIN_LEFT, margin, bb.getStyle(), bb); 
 				if (val!=null) totalPadding +=Indent.getTwip(new DomCssValueAdaptor( val));
 			} else if (marginObj instanceof IdentValue) {
 				// eg margin-left: auto (effect is like justification, see https://www.hongkiat.com/blog/css-margin-auto/
@@ -385,14 +386,15 @@ public class ListHelper {
 		}
 		
 		int totalPadding = 0;
+		Box box = styleable instanceof Box ? (Box)styleable : null; // for a % margin or padding
 		LengthValue padding = (LengthValue)styleable.getStyle().valueByName(CSSName.PADDING_LEFT);
-		PropertyValue val = importer.lengthForDocx4j(CSSName.PADDING_LEFT, padding, styleable.getStyle()); 
+		PropertyValue val = importer.lengthForDocx4j(CSSName.PADDING_LEFT, padding, styleable.getStyle(), box); 
 		if (val!=null) totalPadding +=Indent.getTwip(new DomCssValueAdaptor(val));
 
 		Object marginObj = styleable.getStyle().valueByName(CSSName.MARGIN_LEFT);
 		if (marginObj instanceof LengthValue) {
 			LengthValue margin = (LengthValue)marginObj;
-			val = importer.lengthForDocx4j(CSSName.MARGIN_LEFT, margin, styleable.getStyle()); 
+			val = importer.lengthForDocx4j(CSSName.MARGIN_LEFT, margin, styleable.getStyle(), box); 
 			if (val!=null) totalPadding +=Indent.getTwip(new DomCssValueAdaptor( val));
 		} else if (marginObj instanceof IdentValue) {
 			// eg margin-left: auto (effect is like justification, see https://www.hongkiat.com/blog/css-margin-auto/

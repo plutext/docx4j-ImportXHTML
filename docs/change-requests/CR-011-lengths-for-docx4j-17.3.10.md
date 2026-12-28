@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 next. Proposed the same day (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4). Phase 2 next. Proposed the same day (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
@@ -176,7 +176,8 @@ CR-010's D4.
     as a multiple. One with a length in it is a length, its `%` taken as of 1em (12pt), as an `em`
     is;
   - a `%` margin or padding, plain or in `calc()`, is of the containing block's width, where the
-    caller gives it. A plain one reaches `CssLengths` for that only.
+    caller gives it. A plain one is resolved in `lengthForDocx4j`, not in `CssLengths`, which
+    needs openhtmltopdf 1.2 for it (§4, phase 1).
 - **`XHTMLImporterImpl`** (D3): `getCascadedProperties` and `lengthForDocx4j` take the box, as
   overloads beside the existing ones. The block's paragraph properties and the indent sites pass
   it, in `XHTMLImporterImpl` and `ListHelper`.
@@ -196,6 +197,28 @@ D1 to D3. Tests in core-tests:
 - `rem` the same in `calc()` and outside, for margins, `font-size` and `line-height`;
 - `calc(150%)` and `calc(100% * 1.5)` as `150%` (360 auto); `calc(100% + 6pt)` 360 atLeast;
 - plain `%` margins and padding, in a `p`, a `div` and a list.
+
+**Done 2026-12-29.** As §2.5's second prototype (`proto-b-src/`), its phase 1 part only, with
+one change.
+- **The change: openhtmltopdf 1.1.x.** The prototype sent a plain `%` margin to `CssLengths`,
+  which calls 1.2's `LengthValue.getCalc()`, so on 1.1.103 `margin-left: 10%` threw a
+  NoSuchMethodError, against CR-010's guard. `lengthForDocx4j` now resolves a plain `%` itself.
+  On 1.1.103, the probe converts, a plain `%` has its CSS value, and nothing else differs from
+  HEAD's output.
+- **The probe** gives the prototype's output exactly on 1.2.9 (§2.1, §2.2). At `docx4j.DPI` 72,
+  `px` comes out the same in `calc()` as outside it (§2.6); its test comes with phase 3's.
+- **The suite** passes: 252 tests, and BundleIT's 3.
+- **docx4j's branch since the measurements.** The runs above are on the snapshot §2 used
+  (28b5a4e91's). On docx4j's `VERSION_17_3_10` at 6ba991b67, 251 of the 252 pass. docx4j CR-103
+  (d517fc0d3) gave `createPackage()` Word 365's styles, whose default size is 12pt, not 11pt.
+  `CalcLengthsTest` states its own default size, so it passes on both.
+  `DocumentDefaultsTest.statedSize` fails there, with this phase or without: it takes
+  `createPackage()`'s default to be 11pt.
+- **The suite's converts.** Of the tests that aren't new, only one convert differs from HEAD's,
+  and only in its random `w:sdt` ids.
+- **Tests:** `CalcLengthsTest` has `percentOfTheContainingBlock` in place of
+  `percentInCalcLeftOut`, and four new tests: `percentIndents`, `rem`, `remOfAnotherDefaultSize`
+  (a docx whose default is 14pt) and `lineHeightPercent`. All 5 fail without phase 1.
 
 ### Phase 2: PPrCleanser
 

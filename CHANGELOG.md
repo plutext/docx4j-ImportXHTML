@@ -1,6 +1,37 @@
 CHANGELOG
 =========
 
+Version 17.3.10  (uses openhtmltopdf 1.2.9)
+===============
+
+Not yet released.
+
+Changes in Version 17.3.10
+--------------------------
+
+**Lengths (CR-011)**
+
+- **docx4j version** This release needs docx4j 17.3.10, whose reading of each CSS unit it shares (docx4j CR-102).
+
+- **% margins and padding** A `margin-left`, `margin-top`, `margin-bottom` or `padding-left` in `%` is now of the
+  containing block's width, as in CSS: the docx's text width (or setTextWidth's), or the cell's,
+  the list's or the div's.  So `margin-left: 10%` is a 0.5in indent where the text is 5in wide.
+  Before, no version read it: the indent was 0, and the space before or after was 0 or the
+  style's.  A `%` in `calc()`, `min()`, `max()` or `clamp()`, such as `calc(10% + 1pt)`, which
+  17.3.9 left out, is read the same way.  A document with such margins will look different.
+
+- **rem in calc()** `rem` in `calc()`, `min()`, `max()` or `clamp()` is the docx's default text size in every
+  property, as docx4j 17.3.10 reads it outside them.  Outside `font-size`, 17.3.9 took it as 12pt,
+  so in a docx whose default is 11pt, `margin-left: calc(2rem + 0pt)` was 24pt; it is now 22pt.
+
+- **% line-height in calc()** `line-height: calc(150%)` or `calc(100% * 1.5)` is now one and a half lines, as `150%` is;
+  17.3.9 left it out.  With a length in it too, as in `calc(100% + 6pt)`, it is a length, 100%
+  being 12pt, as `1em` is.
+
+- **px in calc()** With `docx4j.DPI` set to something other than 96, `px` in `calc()`, `min()`, `max()` or
+  `clamp()` now follows it, as `px` outside them does.
+
+
 Version 17.3.9  (uses openhtmltopdf 1.2.9)
 ===============
 
