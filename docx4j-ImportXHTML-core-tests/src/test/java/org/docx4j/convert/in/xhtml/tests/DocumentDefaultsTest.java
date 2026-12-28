@@ -29,6 +29,7 @@ package org.docx4j.convert.in.xhtml.tests;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.math.BigInteger;
 import java.util.List;
 
 import org.docx4j.TraversalUtil;
@@ -38,6 +39,7 @@ import org.docx4j.finders.ClassFinder;
 import org.docx4j.openpackaging.packages.WordprocessingMLPackage;
 import org.docx4j.openpackaging.parts.WordprocessingML.MainDocumentPart;
 import org.docx4j.openpackaging.parts.WordprocessingML.StyleDefinitionsPart;
+import org.docx4j.wml.HpsMeasure;
 import org.docx4j.wml.R;
 import org.docx4j.wml.RPr;
 import org.junit.Assert;
@@ -59,10 +61,17 @@ public class DocumentDefaultsTest {
 
 	@Test
 	public void statedSize() throws Exception {
-		WordprocessingMLPackage pkg = WordprocessingMLPackage.createPackage(); // sz 22
+		WordprocessingMLPackage pkg = WordprocessingMLPackage.createPackage();
+		// not createPackage()'s own size, which is 11pt or 12pt by docx4j version (its CR-103)
+		RPr rPr = pkg.getMainDocumentPart().getStyleDefinitionsPart().getJaxbElement().getDocDefaults().getRPrDefault().getRPr();
+		HpsMeasure size = new HpsMeasure();
+		size.setVal(BigInteger.valueOf(26));
+		rPr.setSz(size);
+		rPr.setSzCs(size);
+		pkg = reload(pkg);
 		List<Object> content = new XHTMLImporterImpl(pkg).convert(HTML, null);
-		Assert.assertEquals(22, sz(content, "plain"));
-		Assert.assertEquals(44, sz(content, "double"));
+		Assert.assertEquals(26, sz(content, "plain"));
+		Assert.assertEquals(52, sz(content, "double"));
 	}
 
 	@Test
