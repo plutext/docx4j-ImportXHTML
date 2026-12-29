@@ -31,6 +31,15 @@ Changes in Version 17.3.10
 - **px in calc()** With `docx4j.DPI` set to something other than 96, `px` in `calc()`, `min()`, `max()` or
   `clamp()` now follows it, as `px` outside them does.
 
+- **line-height over a style's** Where a block with a class has text before a nested block, the text's
+  direct formatting is dropped if the class's Word style already gives it.  Its `line-height` was
+  dropped where only the number was the style's: `line-height: 18pt` over a style of 1.5 lines, both
+  being `w:line="360"`, could come out as 1.5 lines.  It is now dropped only where its
+  `w:lineRule` is the style's too, and the two go together.
+
+- **CSS white list** Converting such a block no longer throws a `NullPointerException` where the white list
+  (`setCssWhiteList`) has none of `margin-top`, `margin-bottom` and `line-height`.
+
 
 Version 17.3.9  (uses openhtmltopdf 1.2.9)
 ===============

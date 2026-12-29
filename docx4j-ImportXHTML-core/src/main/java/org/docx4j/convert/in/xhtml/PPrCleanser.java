@@ -1,7 +1,7 @@
 /*
  *  This file is part of the docx4j-ImportXHTML library.
  *
- *  Copyright 2013-2022, Plutext Pty Ltd, and contributors.
+ *  Copyright 2013-2026, Plutext Pty Ltd, and contributors.
  *  Portions contributed before 15 July 2013 formed part of docx4j
  *  and were contributed under ASL v2 (a copy of which is incorporated
  *  herein by reference and applies to those portions).
@@ -39,6 +39,7 @@ import org.docx4j.wml.PPrBase.Ind;
 import org.docx4j.wml.PPrBase.PBdr;
 import org.docx4j.wml.PPrBase.Spacing;
 import org.docx4j.wml.STBorder;
+import org.docx4j.wml.STLineSpacingRule;
 
 public class PPrCleanser {
 	
@@ -153,18 +154,22 @@ public class PPrCleanser {
 			if ( StyleUtil.areEqual(stylePPrSpacing.getAfter(), directPr.getSpacing().getAfter())) {
 				directPr.getSpacing().setAfter(null);
 			}
-			if ( StyleUtil.areEqual(stylePPrSpacing.getLine(), directPr.getSpacing().getLine())) {
+			// w:line with its w:lineRule: the same number is another height under another rule
+			if ( StyleUtil.areEqual(stylePPrSpacing.getLine(), directPr.getSpacing().getLine())
+					&& lineRule(stylePPrSpacing)==lineRule(directPr.getSpacing())) {
 				directPr.getSpacing().setLine(null);
+				directPr.getSpacing().setLineRule(null);
 			}
 		}
 		// don't want <w:spacing/>
 		Spacing directPrSpacing = directPr.getSpacing();
-		if (directPrSpacing.getAfter()==null
+		if (directPrSpacing!=null
+				&& directPrSpacing.getAfter()==null
 				&& directPrSpacing.getAfterLines()==null
 				&& directPrSpacing.getBefore()==null
 				&& directPrSpacing.getBeforeLines()==null
 				&& directPrSpacing.getLine()==null
-				// && directPrSpacing.getLineRule() 
+				&& directPrSpacing.getLineRule()==null
 				) {
 			directPr.setSpacing(null);
 		}
@@ -179,5 +184,10 @@ public class PPrCleanser {
 		
 	}
 	
+
+	/** w:lineRule, auto where it's omitted */
+	private static STLineSpacingRule lineRule(Spacing spacing) {
+		return spacing.getLineRule()==null ? STLineSpacingRule.AUTO : spacing.getLineRule();
+	}
 
 }

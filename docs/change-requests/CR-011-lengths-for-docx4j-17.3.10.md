@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4). Phase 3 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
@@ -224,6 +224,19 @@ one change.
 
 D4. A test with a style of before 0, after 0 and 360 auto, and `line-height: 18pt`, in the case
 §2.3 shows reaching the cleanser; and the reverse, with an atLeast style.
+
+**Done 2026-12-29.** As the prototype (`proto-b-src/`'s `PPrCleanser`).
+- **Also fixed: a NullPointerException.** The cleanser took the paragraph to have a `w:spacing`.
+  With a CSS white list (`setCssWhiteList`) that has none of `margin-top`, `margin-bottom` and
+  `line-height`, it has none, and converting `<div class="A">a<p>b</p></div>` threw. The
+  prototype's null check fixes it.
+- **Tests:** a new class, `PPrCleanserTest`, of 6. Five fail without this phase:
+  `lengthOverMultiple`, `multipleOverLength`, `atLeastOverExact`, `noLoneRule` and `noSpacing`.
+  The other, `sameAsTheStyle`, holds what must still be dropped.
+- **The suite** passes: 258 tests, and BundleIT's 3. The 258 also pass on docx4j's
+  `VERSION_17_3_10` at 16fcce99f, `DocumentDefaultsTest.statedSize` (phase 1) among them.
+- **The suite's converts.** Outside the new class, only one differs from phase 1's, and only in
+  its random `w:sdt` ids.
 
 ### Phase 3: images
 
