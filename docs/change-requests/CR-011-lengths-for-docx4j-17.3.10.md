@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. D5 and D7 revised the same day (§5): a `px` is 1/96in, and `docx4j.DPI` sizes only an image with no size. Phase 3 built that way (§4), with docx4j's half in, 3cb8ae96b. Phase 4 done the same day (§4). Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. D5 and D7 revised the same day (§5): a `px` is 1/96in, and `docx4j.DPI` sizes only an image with no size. Phase 3 done that way (§4), committed in c327f28, on docx4j's half, 3cb8ae96b. Phase 4 done the same day (§4), committed in 5270c1e. Phase 5, the release, waits on docx4j 17.3.10. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
