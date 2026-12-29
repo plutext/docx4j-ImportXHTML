@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. D5 and D7 revised the same day (§5): a `px` is 1/96in, and `docx4j.DPI` sizes only an image with no size. Phase 3 built that way (§4), with docx4j's half in, 3cb8ae96b. Phase 4 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. D5 and D7 revised the same day (§5): a `px` is 1/96in, and `docx4j.DPI` sizes only an image with no size. Phase 3 built that way (§4), with docx4j's half in, 3cb8ae96b. Phase 4 done the same day (§4). Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
@@ -295,6 +295,31 @@ D6. A test class for what each unit writes on docx4j 17.3.10 (CR-010 §4, phase 
 - margins in `pc` and `rem`, and `cm` exactly;
 - `font-size` in `%`, `in`, `cm` and `rem`, and `px` rounded to the half-point;
 - a margin in a unit docx4j doesn't read: nothing.
+
+**Done 2026-12-29** (Jason: "yes start Phase 4"). It doesn't depend on phase 3.
+- **`LengthUnitsTest`** (9 tests): every unit in `line-height`, `margin-left`, `padding-left`,
+  `margin-top`, `margin-bottom`, `letter-spacing` and `font-size`, each to its exact number, and
+  `w:lineRule` with `w:line`. It states its default size, 11pt (docx4j CR-103), and repeats `rem`, and
+  `font-size` in `em`, `ex` and `%`, in a docx of 14pt.
+- **The last item can't happen from HTML.** openhtmltopdf's parser drops a declaration in a unit it
+  doesn't know, so the one before it stands. The units it does know all have a value now, the `%`
+  margin since phase 1. So the test is that 16 such units (`Q`, `lh`, `dvh` and the like) leave the
+  earlier declaration standing. If a later openhtmltopdf reads one, the test fails, which is the
+  notice CR-010 didn't have for `calc()` and `ch`.
+- **Found and fixed: `ch`,** as 17.3.9 has it. openhtmltopdf takes a `font-size` in `ch` as of the
+  parent's font. `CssLengths` gave it the style of the text, which has inherited the size, so the
+  size was applied twice: in 12pt text `1ch` was 3pt, not 6, and `4ch` 48pt, not 24. At `2ch` the two
+  agree, and `2ch` was all CR-010's test had. An inherited `line-height` or `letter-spacing` in `ch`
+  was of the inheriting text's font. `CssLengths` now goes up to the style the value was declared
+  in. Two tests in `CalcLengthsTest`: one against the size openhtmltopdf lays out (from a cell's
+  width in `em`), one for inheritance.
+- **Checks:**
+  - 269 tests without phase 3's, 273 with: all pass on docx4j 3cb8ae96b. BundleIT's 3 pass on the
+    installed snapshot.
+  - The two `ch` tests fail on the code before the fix. No other convert in the suite changes, but
+    for one's random `w:sdt` ids.
+  - `LengthUnitsTest` passes on openhtmltopdf 1.1.103 too, and 8 of its 9 tests fail on docx4j
+    17.3.9, whose readings CR-102 changed.
 
 ### Phase 5: the release
 

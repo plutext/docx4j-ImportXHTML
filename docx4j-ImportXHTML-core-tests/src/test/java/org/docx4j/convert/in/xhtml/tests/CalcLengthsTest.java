@@ -93,6 +93,39 @@ public class CalcLengthsTest {
 		Assert.assertEquals(Integer.parseInt(alone) * 20 / 12, Integer.parseInt(nested)); // openhtmltopdf's medium is 12pt
 	}
 
+	/**
+	 * The size openhtmltopdf lays the text out at: a cell 5em wide shows it.  ch is of the parent's
+	 * font, not the font of the text, which has inherited the size (at 4ch, that gave 48pt for 24pt)
+	 */
+	@Test
+	public void fontSizeChAsLaidOut() throws Exception {
+		for (String value : new String[] {"1ch", "2ch", "4ch", "calc(4ch + 2pt)", "max(1pt, 3ch)"}) {
+			for (String size : new String[] {"12pt", "20pt"}) {
+				String xml = convert("<table style=\"font-size: " + size + "\"><tr><td style=\"padding: 0; width: 5em; font-size: "
+						+ value + "\">t<b>u</b></td></tr></table>");
+				Matcher m = Pattern.compile("<w:tcW w:w=\"(\\d+)\"").matcher(xml);
+				Assert.assertTrue(xml, m.find());
+				String halfPoints = String.valueOf(Math.round(Integer.parseInt(m.group(1)) / 50f));
+				Assert.assertEquals(value + " in " + size, halfPoints, sz(xml));
+				Assert.assertEquals(value + " in " + size, halfPoints, sz(xml.substring(xml.indexOf("<w:b/>"))));
+			}
+		}
+	}
+
+	/** An inherited ch is of the font where it was declared */
+	@Test
+	public void inheritedCh() throws Exception {
+		for (String property : new String[] {"line-height", "letter-spacing"}) {
+			Pattern spacing = Pattern.compile(property.equals("line-height") ? "w:line=\"\\d+\"" : "<w:spacing w:val=\"\\d+\"/>");
+			Matcher declared = spacing.matcher(p("font-size: 20pt; " + property + ": 3ch"));
+			Matcher inherited = spacing.matcher(convert(
+					"<div style=\"font-size: 20pt; " + property + ": 3ch\"><p style=\"font-size: 10pt\">t</p></div>"));
+			Assert.assertTrue(property, declared.find());
+			Assert.assertTrue(property, inherited.find());
+			Assert.assertEquals(declared.group(), inherited.group());
+		}
+	}
+
 	@Test
 	public void paragraph() throws Exception {
 		assertSame("margin-left", "calc(0.5in + 18pt)", "54pt");

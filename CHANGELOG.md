@@ -36,6 +36,11 @@ Changes in Version 17.3.10
   as pixels, which importing at 72 made up for; multiply those `width` and `height` attributes by
   4/3 instead.
 
+- **ch** `font-size` in `ch` is now of the parent's font.  17.3.9 used the font of the text itself, which already
+  had that size, so in 12pt text `1ch` was 3pt and `4ch` 48pt; they are 6pt and 24pt.  Only `2ch`
+  came out right.  An inherited `line-height` or `letter-spacing` in `ch` is likewise of the font
+  where it was set.
+
 - **line-height over a style's** Where a block with a class has text before a nested block, the text's
   direct formatting is dropped if the class's Word style already gives it.  Its `line-height` was
   dropped where only the number was the style's: `line-height: 18pt` over a style of 1.5 lines, both

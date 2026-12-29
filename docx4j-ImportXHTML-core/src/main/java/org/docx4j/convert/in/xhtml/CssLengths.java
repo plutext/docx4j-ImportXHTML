@@ -110,7 +110,8 @@ class CssLengths {
 				}
 			}
 			LayoutContext c = importer.getRenderer().getLayoutContext();
-			CalcExpression.Resolver resolver = (type, value, text) -> points(name, type, value, text, style, c, percentBase);
+			CalculatedStyle declaring = declaringStyle(name, val, style);
+			CalcExpression.Resolver resolver = (type, value, text) -> points(name, type, value, text, declaring, c, percentBase);
 			pt = calc == null ? resolver.resolve(val.getLengthPrimitiveType(), val.asFloat(), val.asString())
 					: calc.evaluate(resolver);
 		} catch (Exception e) {
@@ -143,6 +144,17 @@ class CssLengths {
 			float dots = LengthValue.calcFloatProportionalValue(style, name, text, value, type, 0, c);
 			return dots * 72f / c.getSharedContext().getDPI(); // as XHTMLImporterImpl.layoutDotsToTwip
 		}
+	}
+
+	/**
+	 * The style the value was declared in, since ch is of that style's font (its parent's, for
+	 * font-size), not the font of whatever inherits it.  An inherited value is the parent's own object.
+	 */
+	private static CalculatedStyle declaringStyle(CSSName name, LengthValue val, CalculatedStyle style) {
+		while (style.getParent() != null && style.getParent().valueByName(name) == val) {
+			style = style.getParent();
+		}
+		return style;
 	}
 
 	/** 1em, in points */
