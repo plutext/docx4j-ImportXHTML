@@ -392,7 +392,8 @@ public class TableHelper {
 			    //   Dividing by _dotsPerPoint will convert OpenHTMLtoPDF dots to PDF points.
      * 	    	 * 
 	    	 */
-			int twip = UnitsOfMeasurement.pxToTwip(height/20);
+			int twip = Math.round(importer.layoutDotsToTwip(height));
+			XHTMLImporterImpl.warnIfDpiIsSet();
 			((CTHeight)thr.getObject()).setVal(WordRange.TR_HEIGHT.clamp(twip, "height on a row or cell"));	    	
 	    }
 	    

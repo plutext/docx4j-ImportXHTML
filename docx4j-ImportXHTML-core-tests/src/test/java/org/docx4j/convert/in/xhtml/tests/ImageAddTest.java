@@ -1,7 +1,7 @@
 /*
  *  This file is part of the docx4j-ImportXHTML library.
  *
- *  Copyright 2011-2025, Plutext Pty Ltd, and contributors.
+ *  Copyright 2011-2026, Plutext Pty Ltd, and contributors.
  *  Portions contributed before 15 July 2013 formed part of docx4j
  *  and were contributed under ASL v2 (a copy of which is incorporated
  *  herein by reference and applies to those portions).
@@ -75,7 +75,7 @@ public class ImageAddTest{
 		String html = "<div><img src='" + PNG_IMAGE_DATA + "' width='96px' height='96px' /></div>";
 		System.out.println(html);
 		Inline inline1 = getInline(html);
-		Assert.assertTrue(inline1.getExtent().getCx() == 914400*96/UnitsOfMeasurement.DPI);
+		Assert.assertTrue(inline1.getExtent().getCx() == 914400);
 	}
 
 	@Test
@@ -84,21 +84,21 @@ public class ImageAddTest{
 		String html = "<div><img src='" + PNG_IMAGE_DATA + "' style='width:1in;height:1in' /></div>";
 		System.out.println(html);
 		Inline inline1 = getInline(html);
-		Assert.assertTrue(inline1.getExtent().getCx() == 914400*96/UnitsOfMeasurement.DPI);
+		Assert.assertTrue(inline1.getExtent().getCx() == 914400);
 	}
 	
 	@Test
 	public void testSize20px() throws Exception {
 
 		Inline inline1 = getInline("<div><img src='" + PNG_IMAGE_DATA + "' width='20px' height='20px' /></div>");
-		Assert.assertTrue(inline1.getExtent().getCx() == 190500*96/UnitsOfMeasurement.DPI);
+		Assert.assertTrue(inline1.getExtent().getCx() == 190500);
 	}
 
 	@Test
 	public void testSize20NoUnits() throws Exception {
 //		// values in dots are 20x as expected
 		Inline inline1 = getInline("<div><img src='" + PNG_IMAGE_DATA + "' width='20' height='20' /></div>");
-		Assert.assertTrue(inline1.getExtent().getCx() == 190500*96/UnitsOfMeasurement.DPI);
+		Assert.assertTrue(inline1.getExtent().getCx() == 190500);
 	}
 
 	@Test
@@ -106,7 +106,7 @@ public class ImageAddTest{
 
 		Inline inline1 = getInline("<div><img src='" + PNG_IMAGE_DATA + "' width='20pt' height='20pt' /></div>");
 		System.out.println(inline1.getExtent().getCx());
-		Assert.assertTrue(inline1.getExtent().getCx() == Math.round(253841*96f/UnitsOfMeasurement.DPI)); 
+		Assert.assertTrue(inline1.getExtent().getCx() == 253841);
 	}
 
 	@Test
@@ -133,7 +133,7 @@ public class ImageAddTest{
 		// box.getHeight() and  box.getWidth() include padding
 
 		Inline inline2 = getInline("<div><img style='padding-top:10px;padding-left:10px;' src='" + PNG_IMAGE_DATA + "' width='20px' height='10px' /></div>");
-		Assert.assertTrue(inline2.getExtent().getCx() == 190500*96/UnitsOfMeasurement.DPI);
+		Assert.assertTrue(inline2.getExtent().getCx() == 190500);
 		//Assert.assertTrue(inline2.getExtent().getCx() / inline2.getExtent().getCy() == 2);
 	}
 

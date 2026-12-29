@@ -1,7 +1,7 @@
 /*
  *  This file is part of the docx4j-ImportXHTML library.
  *
- *  Copyright 2011-2025, Plutext Pty Ltd, and contributors.
+ *  Copyright 2011-2026, Plutext Pty Ltd, and contributors.
  *  Portions contributed before 15 July 2013 formed part of docx4j
  *  and were contributed under ASL v2 (a copy of which is incorporated
  *  herein by reference and applies to those portions).
@@ -66,8 +66,8 @@ public class ImageResizeTest{
 			Assert.assertTrue(inline2.getExtent().getCx() / inline1.getExtent().getCx() == 20);
 			Assert.assertTrue(inline2.getExtent().getCy() / inline1.getExtent().getCy() == 10);
 		} else if (UnitsOfMeasurement.DPI==72) {
-			Assert.assertTrue(inline2.getExtent().getCx() / inline1.getExtent().getCx() == 26);
-			Assert.assertTrue(inline2.getExtent().getCy() / inline1.getExtent().getCy() == 13);
+			Assert.assertTrue(inline2.getExtent().getCx() / inline1.getExtent().getCx() == 15); // the unsized one is 4/3 as large (CR-011 D5)
+			Assert.assertTrue(inline2.getExtent().getCy() / inline1.getExtent().getCy() == 7);
 		} else {
 			System.out.println("Skipping test for DPI " + UnitsOfMeasurement.DPI);
 		}

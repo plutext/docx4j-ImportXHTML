@@ -46,8 +46,8 @@ import com.openhtmltopdf.layout.LayoutContext;
  * an error and write nothing.  This resolves each to points, which docx4j reads.
  *
  * <p>Each unit is read as docx4j's {@link CssLength} reads it outside calc() (CR-010 D4, CR-011
- * D7), so a length comes out the same in calc() as outside it: the absolute units exactly, px by
- * docx4j.DPI; 1em a fixed 12pt and 1ex 6pt, except in font-size, where em, ex and % are of the
+ * D7), so a length comes out the same in calc() as outside it: the absolute units exactly, px
+ * being 1/96in; 1em a fixed 12pt and 1ex 6pt, except in font-size, where em, ex and % are of the
  * docx's default size; rem of that size in every property.  ch and the viewport units are as
  * openhtmltopdf lays them out.</p>
  *

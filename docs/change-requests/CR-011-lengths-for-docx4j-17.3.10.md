@@ -3,7 +3,7 @@
 Status: ACCEPTED 2026-12-23 (Jason: "CR-011 decisions as recommended, except D7. Won't
 ImportXHTML 17.3.10 require docx4j 17.3.10?", then "D7 (b)"): D1 to D6 (a); D7 (b), sharing
 docx4j's `CssLength`, which also gives `px` in `calc()` docx4j's reading (§2.6). Committed in
-ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. Phase 3 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
+ee3f0d4. Phase 1 done 2026-12-29 (Jason: "implement phase 1"; §4), committed in a5e7178. Phase 2 done the same day (§4), committed in 2ab10fd. D5 and D7 revised the same day (§5): a `px` is 1/96in, and `docx4j.DPI` sizes only an image with no size. Phase 3 built that way (§4), with docx4j's half in, 3cb8ae96b. Phase 4 next. Proposed 2026-12-23 (Jason: "let's do those next steps", of the 17.3.10 list in CR-010
 §4, phase 4). Drafted by Claude Opus 5.5 in the docx4j-ImportXHTML session, with each finding
 measured first (§2), and a prototype of all four changes run against the suite (§2.5).
 Scope:
@@ -12,8 +12,8 @@ Scope:
 - CR-010's D6, looked at again after its phase 2: a `%` margin or padding, plain or in `calc()`,
   of the containing block's width;
 - `PPrCleanser`: `w:line` compared and dropped with its `w:lineRule`;
-- issue #68's leftover: an image sized in a unit other than `px` no longer scaled by
-  `docx4j.DPI`;
+- issue #68's leftover: an image with a size no longer scaled by `docx4j.DPI`, whatever its unit,
+  nor a row's height (D5, as revised);
 - tests for what docx4j CR-102 changes in the output;
 - the release, 17.3.10, against docx4j 17.3.10, and the CHANGELOG.
 
@@ -122,8 +122,12 @@ cleansed. Fixing that would change `CLASS_PLUS_OTHER`'s output wherever a style 
 
 ### 2.4 Images and docx4j.DPI
 
-An image's size goes through `dotsToTwip`, by `docx4j.DPI` (89a2b0c), whatever its unit. The
-`px` sizes were meant to follow it; the others, not. A 96 by 48 pixel image:
+(D5 was revised on 2026-12-29: every row below with a size now comes out as at 96, and only "no
+size" follows the setting.)
+
+An image's size goes through `dotsToTwip`, by `docx4j.DPI` (89a2b0c), whatever its unit. (This
+said that only the `px` sizes were meant to follow it. Not so: 89a2b0c's own `ImageAddTest` has
+1in and 20pt follow it too. Found in phase 3, §4.) A 96 by 48 pixel image:
 
 | HTML | `docx4j.DPI` 96 | 72 now | 72 after | 120 now | 120 after |
 |---|---|---|---|---|---|
@@ -154,6 +158,8 @@ the first prototype's, apart from the random `w:sdt` ids.
 
 ### 2.6 px in calc() at a docx4j.DPI other than 96
 
+(D7 was revised with D5: `px` is 1/96in in `calc()` and out, so all of these come out as at 96.)
+
 docx4j 17.3.10's `CssLength` reads `px` by `docx4j.DPI` (`UnitsOfMeasurement.pxToTwipDouble`).
 `CssLengths` takes it as 0.75pt, whatever the setting:
 
@@ -169,7 +175,7 @@ CR-010's D4.
 ## 3. The change
 
 - **`CssLengths`** (D1 to D3, D7):
-  - its units are docx4j's `CssLength`'s: the absolute units exactly, `px` by `docx4j.DPI`; `em`
+  - its units are docx4j's `CssLength`'s: the absolute units exactly, `px` as 1/96in; `em`
     12pt and `ex` 6pt outside `font-size`; and a `line-height` passed in pt;
   - `rem` is the docx's default size (`CssLength.defaultHalfPoints()`) in every property;
   - a `line-height` in `calc()` with a `%` and no length is passed as that `%`, which docx4j writes
@@ -183,9 +189,13 @@ CR-010's D4.
   it, in `XHTMLImporterImpl` and `ListHelper`.
 - **`PPrCleanser`** (D4): drops `w:line` only where the style's is the same number under the same
   rule (no rule is auto), and its `w:lineRule` with it. It keeps a `w:spacing` that has only a rule.
-- **Images** (D5): `docx4j.DPI` sizes an image only where it's sized in pixels: its own size, its
-  `width` and `height` attributes, or `px`. Where any of `width`, `height`, `min-*` and `max-*` is
-  in another unit, both its sizes convert exactly, as table widths have since CR-008.
+- **Images and rows** (D5, as revised): a size in the HTML, in any unit, is the size laid out,
+  which has 96 pixels to the inch. `docx4j.DPI` sizes only an image with no size, which docx4j does
+  (`createImageInline`). A WARN, once, where the setting isn't 96 and an image or a row has a size.
+- **docx4j's half** (D5, D7): `CssLength` reads a `px` as 1/96in, with a WARN of its own, which speaks
+  of a `px` in text or a margin. The importer's speaks of an image or a row sized in any unit, which
+  doesn't go through `CssLength`. The two halves are for the same release: either alone would have
+  text and images disagree at a setting other than 96.
 
 ## 4. Phases
 
@@ -244,6 +254,40 @@ D5. At `docx4j.DPI` 96 the sizes don't change, and `UnitsOfMeasurement.DPI` is r
 So the test converts §2.4's cases in a JVM of its own, with a `docx4j.properties` setting 72. The
 same JVM converts §2.6's `px` in `calc()` (D7).
 
+**Revised 2026-12-29** with D5: a size in the HTML is exact in any unit, `px` included, and so is a
+row's height.
+
+**Built 2026-12-29.** docx4j's half is 3cb8ae96b (docx4j CR-102), of the same day.
+- **Images:** `addImage` takes the size laid out through `layoutDotsToTwip`, as tables do, and
+  `dotsToTwip` is gone.
+- **Rows:** a row's height was scaled by the setting too, whatever its unit: at 72, a cell 96px wide
+  and 1in high was 1in wide in a row of 1.33in. It goes through `layoutDotsToTwip` as well. At 96
+  it can differ by a twip, where the exact height is half a twip (10.1px is 151.5): such a tie now
+  rounds up, and could round down.
+- **`px` in text, margins and `calc()`** is docx4j's to change: no code here.
+- **Tests:** a new class, `DpiSettingTest`, converts in a JVM each for 72, 96 and 120: 13 images with
+  a size, 4 without, and 9 lengths of text, rows and cells. It also counts the WARNs. On docx4j as it
+  is (the installed snapshot, 28b5a4e91's), 72 and 120 fail, on the 6 lengths in `px` that docx4j
+  converts. On 3cb8ae96b all pass.
+- **ImageAddTest and ImageResizeTest** had sizes follow the setting, 1in and 20pt included, as
+  89a2b0c wrote them. They now expect the same at any setting. The build runs them at 96, where
+  they pass either way.
+- **The suite:** 273 tests with phase 4's, all passing on 3cb8ae96b, built in a scratch clone; on the
+  installed snapshot, which is older, all but the two. BundleIT's 3 pass on that snapshot.
+- **At 96:** 4,785 combinations of width, height, limits, `display` and `box-sizing` give an image
+  the size they did, byte for byte, on openhtmltopdf 1.2.9 and 1.1.103. Of the suite's converts, one
+  differs from phase 2's, and only in its random `w:sdt` ids.
+- **Found, not changed**, all at any setting:
+  - an `img` with `display: block` and no width is stretched to the width of its containing block
+    (a 96 pixel image is 5in wide in a 5in line);
+  - `max-width` is ignored on an image with a height and no width, and `max-height` on one with no
+    size;
+  - with a `max-height` in `%`, in a block of no stated height, openhtmltopdf lays the image out 0
+    high. If its height was its only size, it counts as having none.
+- **Two earlier versions** of this phase weren't committed. One, the prototype's, took each image as
+  in pixels or not. The other applied the CSS again at another setting, each length in its own
+  unit. That one is right for D5 (a), and is kept in the archive (`fallback-imageTwips/`).
+
 ### Phase 4: tests for docx4j CR-102's output
 
 D6. A test class for what each unit writes on docx4j 17.3.10 (CR-010 §4, phase 4):
@@ -255,7 +299,9 @@ D6. A test class for what each unit writes on docx4j 17.3.10 (CR-010 §4, phase 
 ### Phase 5: the release
 
 17.3.10, once docx4j 17.3.10 is on Maven Central: the pom's `version.docx4j` from
-17.3.10-SNAPSHOT to 17.3.10, and the CHANGELOG.
+17.3.10-SNAPSHOT to 17.3.10, and the CHANGELOG. docx4j 17.3.10 must have its half of D5 (phase 3).
+The reply on #68 says an image's size follows `docx4j.DPI`, which 17.3.10 ends: a follow-up there, if
+Jason wants one.
 
 ## 5. Decisions (for Jason; each with a recommendation)
 
@@ -308,6 +354,40 @@ Decided 2026-12-23: D1 to D6 (Jason: "CR-011 decisions as recommended, except D7
   changes.
 
   **Decided 2026-12-23 (Jason): (a).**
+
+  **Reviewed 2026-12-29** (Jason: "have fable review the D5 reasoning - let's do what is most
+  correct and expected"). "As 89a2b0c meant" is false: that commit's own `ImageAddTest` has 1in and
+  20pt follow the setting too. The review kept (a) on other grounds, chiefly that docx4j reads
+  `px` by the setting in text and margins, so that under (b) one `px` would be two sizes in one
+  paragraph. (a) still left a 192px image 2.67in wide in a 192px cell of 2in, at 72.
+
+  **Reopened 2026-12-29** (Jason: "Word lays it out at 300 or 600 depending on the default printer?
+  [...] we can rethink docx4j.DPI if there is a better approach"). Three numbers had been taken
+  together:
+  - **a CSS `px`,** which CSS fixes at 1/96in. Word's HTML import takes it so: 24px is 360 twips,
+    with a 300 dpi default printer (docx4j CR-102 §10; no image was in that round);
+  - **the resolution of a picture** that states no size: a choice, and what docx4j PR 281 (1f6291f61)
+    made `docx4j.DPI` for;
+  - **Word's printer grid,** 300 or 600 dpi, which is where Word draws, not where it lays out
+    (docx4j-portfolio's `docs/word_device_grid.md`). An import writes twips and EMU, so it has no
+    part here. docx4j has `docx4j.convert.out.fo.deviceResolution` for it.
+
+  **Revised: (d).** A `px` is 1/96in in docx4j and here, so an image with a size is exact in any
+  unit. `docx4j.DPI` sizes only an image with none. This is (b) with docx4j's `px` changed too,
+  which answers the objection to (b).
+  - docx4j's HTML output has written `px` at 96 since 17.3.7, and table widths here have been at 96
+    since CR-008; now text, margins, rows and images agree with them.
+  - **Against it:** HTML saved by docx4j up to 17.3.6 has an image's points as pixels, and importing
+    at 72 made up for that. And at 72, a 96 pixel image is 1.33in with no size, and 1.00in with
+    `width="96"`. Bypassing `createImageInline` would change the one use known to be wanted.
+  - A clearly named property for a picture's resolution, with `docx4j.DPI` as its fallback, is for
+    a later release.
+  - Fable reviewed this too, and agreed, adding the WARN, the row heights and the property's
+    comment in docx4j's sample `docx4j.properties`.
+
+  **Decided 2026-12-29 (Jason): (d)** ("yes, rework as proposed, and also message the docx4j
+  session"). docx4j's half was proposed to its session the same day, and Jason approved it there ("do
+  the docx4j half of the css pixels fix").
 - **D6. Tests for CR-102's output.**
   - (a) A test class of its own, as phase 4.
   - (b) None: docx4j's own tests cover it.
@@ -337,12 +417,17 @@ Decided 2026-12-23: D1 to D6 (Jason: "CR-011 decisions as recommended, except D7
 
   **Decided 2026-12-23 (Jason): (b).**
 
+  **Revised 2026-12-29 with D5:** still (b), one reading of each unit; docx4j's `px` becomes 1/96in,
+  and `px` in `calc()` with it.
+
 ## 6. Risks
 
 - **A `%` margin now has a value.** Where a document has `margin-left: 10%`, its paragraphs
   move. That's CSS's value, but it's new to every version. The suite has no such margin.
-- **Image sizes at a `docx4j.DPI` other than 96.** Images sized in `mm`, `in`, `%` or `em` change
-  size there, which is the fix.
+- **A `docx4j.DPI` other than 96.** Images with a size, row heights, and `px` in text and margins
+  change there: at 72 they are three quarters of what they were. That is D5, as revised; a WARN and
+  the CHANGELOG say so. A GitHub code search found the setting only at 96, but docx4j's sample file
+  has it at 96, and the search covers public code only.
 - **docx4j 17.3.10 required** (D7 (b)): on an older docx4j, `CssLengths` can't load
   `CssLength`, so a `calc()`, a 1.2 unit or a `%` margin would throw. 17.3.9 already needs docx4j
   17.3.9; the CHANGELOG says which docx4j each release needs.

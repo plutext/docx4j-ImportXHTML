@@ -28,8 +28,13 @@ Changes in Version 17.3.10
   17.3.9 left it out.  With a length in it too, as in `calc(100% + 6pt)`, it is a length, 100%
   being 12pt, as `1em` is.
 
-- **px in calc()** With `docx4j.DPI` set to something other than 96, `px` in `calc()`, `min()`, `max()` or
-  `clamp()` now follows it, as `px` outside them does.
+- **docx4j.DPI and px** A CSS `px` is now 1/96in, whatever `docx4j.DPI` is.  That setting now sizes only an image
+  which has no size in the HTML.  Nothing changes at its default, 96.  Set to anything else, it
+  used to scale every image, whatever its unit (at 72, `width: 100mm` was 133mm), and row heights,
+  and `px` in text and margins, but not table widths.  The importer logs a WARN, once, if it is
+  set and an image or row has a size.  Up to 17.3.6, docx4j's HTML output wrote an image's points
+  as pixels, which importing at 72 made up for; multiply those `width` and `height` attributes by
+  4/3 instead.
 
 - **line-height over a style's** Where a block with a class has text before a nested block, the text's
   direct formatting is dropped if the class's Word style already gives it.  Its `line-height` was

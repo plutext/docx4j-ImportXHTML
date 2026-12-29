@@ -48,6 +48,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import jakarta.xml.bind.JAXBContext;
@@ -2613,15 +2614,16 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 					// eg 10px x 20 dots per pixel = 200
 				if (maxWidth>0) {
 					((XHTMLImageHandlerDefault)xHTMLImageHandler)
-						.setMaxWidth( (int) dotsToTwip(maxWidth));
+						.setMaxWidth( (int) layoutDotsToTwip(maxWidth));
 				}
 			}
 		}
 		
 		Long cy = contentBounds.height==0 ? null : 
-			UnitsOfMeasurement.twipToEMU( dotsToTwip(contentBounds.height) );
+			UnitsOfMeasurement.twipToEMU( layoutDotsToTwip(contentBounds.height) );
 		Long cx = contentBounds.width==0 ? null : 
-			UnitsOfMeasurement.twipToEMU( dotsToTwip(contentBounds.width) );
+			UnitsOfMeasurement.twipToEMU( layoutDotsToTwip(contentBounds.width) );
+		if (cx!=null || cy!=null) warnIfDpiIsSet();
 		
 		P p = this.getCurrentParagraph(true);
 		int runsBefore = p.getContent().size();
@@ -2636,19 +2638,28 @@ public class XHTMLImporterImpl implements XHTMLImporter {
 		}
 	}
 	
-	private float dotsToTwip(float dots) {
-		return dots * 72f/(UnitsOfMeasurement.DPI); 
-		// Java2D DPI/
-	}
-	
 	/**
 	 * Twips from openhtmltopdf's dots, by the renderer's own dots per point: it lays out at
 	 * 72 x dots per point to the inch, so at DocxRenderer's default a dot is 3/4 of a twip
-	 * (CR-008).  For table and border lengths; an image's size follows docx4j.DPI instead
-	 * (dotsToTwip).
+	 * (CR-008).  For any length taken from the layout: tables, borders and images.  A CSS px is 
+	 * 1/96in, whatever docx4j.DPI is, which sizes only an image that has no size in the HTML; 
+	 * docx4j does that (CR-011 D5).
 	 */
 	float layoutDotsToTwip(float dots) throws CyclicStylesException {
 		return dots * 1440f / getRenderer().getLayoutContext().getSharedContext().getDPI();
+	}
+	
+	private static final AtomicBoolean warnedOfDpi = new AtomicBoolean();
+	
+	/**
+	 * Say, once, that docx4j.DPI doesn't change the size of an image or row which has one in the
+	 * HTML, as it did before 17.3.10
+	 */
+	static void warnIfDpiIsSet() {
+		if (UnitsOfMeasurement.DPI!=96 && warnedOfDpi.compareAndSet(false, true)) {
+			log.warn("docx4j.DPI is {}, but since 17.3.10 it sizes only images with no size in the HTML; "
+					+ "a CSS px is 1/96in", UnitsOfMeasurement.DPI);
+		}
 	}
 	
 	
